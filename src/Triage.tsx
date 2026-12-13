@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createMemo, createSignal, type JSX } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import {
   api, channelLabel, formatWait, post, t,
   type Brand, type Conversation, type Locale, type Message, type ShowToast,
@@ -39,6 +39,13 @@ export function Triage(props: {
   const [labels, setLabels] = createSignal("");
   const [labelsOpen, setLabelsOpen] = createSignal(false);
   const [loading, setLoading] = createSignal(true);
+  const [drawerOpen, setDrawerOpen] = createSignal(false);
+
+  onMount(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawerOpen(false); };
+    document.addEventListener("keydown", onKey);
+    onCleanup(() => document.removeEventListener("keydown", onKey));
+  });
 
   const ordered = createMemo(() => sortByWaitTime(conversations()));
   const waitingCount = createMemo(() => conversations().filter((c) => c.state === "waiting").length);
@@ -119,12 +126,14 @@ export function Triage(props: {
   }
 
   return (
-    <section class="triage">
+    <section class={drawerOpen() ? "triage detail-open" : "triage"}>
+      <Show when={drawerOpen()}>
+        <div class="detail-back" onClick={() => setDrawerOpen(false)} />
+      </Show>
       <header class="triage-head">
         <div class="triage-title">
           <h1>{d().triage}</h1>
-          <span class="queue-order">{d().queueByWait}</span>
-          <Info text="Cada conversa carrega o selo da regra que respondeu. Pausar vale só para aquela conversa; a automação das outras continua." />
+          <Info text={d().triageInfo} />
         </div>
         <Show when={waitingCount() > 0}>
           <button type="button"
@@ -148,12 +157,13 @@ export function Triage(props: {
           { value: "messenger", label: "Messenger" },
           { value: "whatsapp", label: "WhatsApp" },
         ]} />
-        <Select ariaLabel={d().stateFilter} value={stateFilter()} onChange={setStateFilter} options={[
-          { value: "", label: d().allStates },
-          { value: "waiting", label: d().waiting },
-          { value: "bot", label: d().bot },
-          { value: "human", label: d().human },
-        ]} />
+        <Select ariaLabel={d().stateFilter}
+          value={stateFilter() === "waiting" ? "" : stateFilter()}
+          onChange={setStateFilter} options={[
+            { value: "", label: d().allStates },
+            { value: "bot", label: d().bot },
+            { value: "human", label: d().human },
+          ]} />
       </div>
 
       <div class="triage-grid">
@@ -175,8 +185,10 @@ export function Triage(props: {
           <For each={ordered()}>{(conv) => (
             <button type="button" role="listitem"
               class={selected() === conv.id ? "conv active" : "conv"}
-              onClick={() => void open(conv.id)}>
-              <span class="conv-trail" aria-hidden="true"><span class={`trail-node node-${conv.channelKind}`} /></span>
+              onClick={() => { setDrawerOpen(true); void open(conv.id); }}>
+              <span class={`conv-trail trail-${conv.channelKind}`} aria-hidden="true">
+                <span class={`trail-node node-${conv.channelKind}`} />
+              </span>
               <span class="conv-main">
                 <span class="conv-top">
                   <strong>{conv.customerName}</strong>
@@ -190,8 +202,25 @@ export function Triage(props: {
                 <span class="conv-seals">
                   <Seal text={stateLabel(conv.state)} tone={conv.state} />
                   <Show when={conv.lastRule}><Seal text={`${d().ruleSeal}: ${conv.lastRule}`} /></Show>
-                  <Show when={conv.paused}><Seal text={d().pausedSeal} tone="paused" /></Show>
-                  <Show when={conv.labels}><Seal text={conv.labels} tone="label" /></Show>
+                  <Show when={conv.paused}>
+                    <span class="seal-icon seal-icon-paused" title={d().pausedSeal}
+                      role="img" aria-label={d().pausedSeal}>
+                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                        <rect x="2" y="1.5" width="3" height="9" rx="0.5" fill="currentColor" />
+                        <rect x="7" y="1.5" width="3" height="9" rx="0.5" fill="currentColor" />
+                      </svg>
+                    </span>
+                  </Show>
+                  <Show when={conv.labels}>
+                    <span class="seal-icon" title={conv.labels} role="img"
+                      aria-label={`${d().labelsBtn}: ${conv.labels}`}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2z" />
+                        <circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none" />
+                      </svg>
+                    </span>
+                  </Show>
                 </span>
               </span>
             </button>
@@ -209,15 +238,22 @@ export function Triage(props: {
                       <h2>{det().conversation.customerName}</h2>
                       <p class="muted">{channelLabel(det().conversation.channelKind)} · {d().intent}: {det().conversation.intent}
                         {" "}· {det().conversation.channelConnected ? d().connected : d().disconnected}</p>
-                      <Show when={det().conversation.labels}>
+                      <Show when={det().conversation.labels || det().conversation.paused}>
                         <div class="detail-labels">
-                          <button type="button" class="label-chip-btn" onClick={() => setLabelsOpen(true)}>
-                            <Seal text={det().conversation.labels} tone="label" />
-                          </button>
+                          <Show when={det().conversation.paused}>
+                            <Seal text={d().pausedSeal} tone="paused" />
+                          </Show>
+                          <Show when={det().conversation.labels}>
+                            <button type="button" class="label-chip-btn" onClick={() => setLabelsOpen(true)}>
+                              <Seal text={det().conversation.labels} tone="label" />
+                            </button>
+                          </Show>
                         </div>
                       </Show>
                     </div>
                     <div class="detail-actions">
+                      <button type="button" class="btn btn-soft detail-close"
+                        aria-label={d().close} onClick={() => setDrawerOpen(false)}>×</button>
                       <button type="button" class="btn btn-soft" onClick={() => ctx().run()}>
                         {ctx().label}
                       </button>
