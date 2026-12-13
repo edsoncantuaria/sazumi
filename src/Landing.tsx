@@ -1,6 +1,6 @@
 import { For, type JSX } from "solid-js";
 import { money, t, type Locale } from "./lib.js";
-import { Select } from "./ui.js";
+import { LanguagePicker } from "./LanguagePicker.js";
 
 const plans = [
   { id: "free", cents: 0, brands: 1, channels: 1 },
@@ -22,8 +22,8 @@ export function Landing(props: {
       <header class="land-top">
         <span class="wordmark"><span class="mark" aria-hidden="true">R</span>Rivta</span>
         <span class="land-actions">
-          <Select value={props.locale} onChange={(v) => props.onLocale(v as Locale)}
-            options={[{ value: "pt-BR", label: "Português" }, { value: "en", label: "English" }, { value: "es", label: "Español" }]} />
+          <LanguagePicker value={props.locale}
+            onChange={(v) => props.onLocale(v as Locale)} />
           <button type="button" class="btn btn-ghost-light" onClick={props.onEnter}>{d().enter}</button>
         </span>
       </header>
