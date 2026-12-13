@@ -42,18 +42,18 @@ try {
     await page.waitForTimeout(700);
     await page.screenshot({ path: `capturas/landing-${width}.png` });
     if (width === 1440) await page.screenshot({ path: "docs/assets/landing.png" });
-    await page.getByRole("button", { name: "Entrar na minha mesa" }).first().click();
-    await page.getByLabel("Meu e-mail").fill("demo@rivta.example");
-    await page.getByLabel("Minha senha").fill("demo-rivta-123");
-    await page.getByRole("button", { name: "Entrar na minha mesa" }).click();
+    await page.getByRole("button", { name: "Entrar" }).first().click();
+    await page.getByLabel("E-mail").fill("demo@rivta.example");
+    await page.getByLabel("Senha").fill("demo-rivta-123");
+    await page.getByRole("button", { name: "Entrar" }).click();
     await page.waitForTimeout(1100);
     await page.screenshot({ path: `capturas/triagem-${width}.png` });
     if (width === 1440) await page.screenshot({ path: "docs/assets/triagem.png" });
     if (width === 390) await page.screenshot({ path: "docs/assets/mobile.png" });
     if (width === 1440 || width === 390) {
       const rulesBtn = width === 390
-        ? page.locator(".bottom-bar").getByRole("button", { name: "Minhas regras" })
-        : page.locator(".rail-nav").getByRole("button", { name: "Minhas regras" });
+        ? page.locator(".bottom-bar").getByRole("button", { name: "Regras" })
+        : page.locator(".rail-nav").getByRole("button", { name: "Regras" });
       await rulesBtn.click();
       await page.waitForTimeout(700);
       await page.screenshot({ path: `capturas/regras-${width}.png` });

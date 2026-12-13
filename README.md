@@ -1,7 +1,7 @@
 # Rivta
 
-I answer my Instagram, Messenger and WhatsApp DMs without losing control:
-official APIs only, my own rules, and a triage desk where every conversation
+Instagram, Messenger and WhatsApp DMs answered without losing control:
+official APIs only, custom rules, and a triage desk where every conversation
 carries the stamp of the rule that replied.
 
 ![Rivta landing](docs/assets/landing.png)
@@ -20,7 +20,7 @@ carries the stamp of the rule that replied.
   (`{{nome}}`, `{{marca}}`, `{{canal}}`), human handoff and per-conversation
   pause. I test a rule against a typed message in a labelled simulation that
   never sends.
-- **AI bound to my base:** with `OPENROUTER_API_KEY`, replies come only from
+- **AI bound to the base:** with `OPENROUTER_API_KEY`, replies come only from
   the brand's registered FAQ. No base answer means escalation to a person —
   price and policy are never invented. Draft approval is configurable.
 - **Triage desk:** conversations per channel trail, state

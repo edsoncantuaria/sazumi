@@ -47,7 +47,7 @@ export function Channels(props: {
         </tbody>
       </table></div>
       <Show when={channels().length === 0}>
-        <p class="empty">Nenhum canal conectado. Sem canal, eu organizo regras e base, mas não envio nada.</p>
+        <p class="empty">Nenhum canal conectado. Sem canal, regras e base ficam organizadas, mas nada é enviado.</p>
       </Show>
       <form class="form-grid" onSubmit={(e) => {
         e.preventDefault();
@@ -69,7 +69,7 @@ export function Channels(props: {
           { value: "whatsapp", label: "WhatsApp Cloud" }]} />
         <label class="field"><span class="field-label">ID da conta / phone number ID</span>
           <input value={externalId()} required onInput={(e) => setExternalId(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">Nome que vejo na triagem</span>
+        <label class="field"><span class="field-label">Nome na triagem</span>
           <input value={displayName()} onInput={(e) => setDisplayName(e.currentTarget.value)} /></label>
         <label class="field"><span class="field-label">Token oficial (fica cifrado)</span>
           <input type="password" value={token()} required autocomplete="off"
@@ -128,7 +128,7 @@ export function BrandSettings(props: {
           onRemove={() => setRemoveLogo(true)} />
         <label class="field"><span class="field-label">{d().brandName}</span>
           <input value={name()} required onInput={(e) => setName(e.currentTarget.value)} /></label>
-        <label class="field field-wide"><span class="field-label">O que minha marca faz</span>
+        <label class="field field-wide"><span class="field-label">O que a marca faz</span>
           <input value={description()} onInput={(e) => setDescription(e.currentTarget.value)} /></label>
         <label class="field"><span class="field-label">Abro às</span>
           <input value={open()} placeholder="09:00" onInput={(e) => setOpen(e.currentTarget.value)} /></label>
@@ -140,7 +140,7 @@ export function BrandSettings(props: {
           <textarea rows="2" value={menu()} onInput={(e) => setMenu(e.currentTarget.value)} /></label>
         <label class="check-field"><input type="checkbox" checked={aiEnabled()}
           onChange={(e) => setAiEnabled(e.currentTarget.checked)} />
-          Uso IA (OpenRouter) presa à minha base</label>
+          Uso IA (OpenRouter) presa à base</label>
         <label class="check-field"><input type="checkbox" checked={aiApproval()}
           onChange={(e) => setAiApproval(e.currentTarget.checked)} />
           Aprovo cada rascunho da IA antes do envio</label>
@@ -171,7 +171,7 @@ export function Billing(props: {
   return (
     <section class="panel-section">
       <header class="section-head"><h2>{d().billing}</h2></header>
-      <p>Meu plano atual: <strong>{data()?.plan ?? props.user.plan}</strong>
+      <p>Plano atual: <strong>{data()?.plan ?? props.user.plan}</strong>
         <Show when={data() && !data()?.providers.stripe && !data()?.providers.mercadopago}>
           {" "}— nenhum provedor de pagamento configurado no servidor; a cobrança fica indisponível até configurar.
         </Show></p>
@@ -203,7 +203,7 @@ export function Billing(props: {
             onInput={(e) => setPartial(e.currentTarget.value)} /></label>
         <button type="submit" class="btn btn-coral">Ir para o pagamento</button>
       </form>
-      <h3>Meu histórico e recibos</h3>
+      <h3>Histórico e recibos</h3>
       <div class="table-wrap"><table class="data-table">
         <thead><tr><th>Plano</th><th>Estado</th><th>Provedor</th><th>Parcelas</th><th>Total</th><th>Pago</th></tr></thead>
         <tbody>
@@ -243,7 +243,7 @@ export function Metrics(props: { locale: Locale; brand: Brand }): JSX.Element {
   return (
     <section class="panel-section">
       <header class="section-head"><h2>{d().metrics}</h2></header>
-      <Show when={data()} fallback={<p class="empty">Carregando meus números…</p>}>
+      <Show when={data()} fallback={<p class="empty">Carregando números…</p>}>
         {(m) => (
           <div class="metrics-grid">
             <article class="metric"><span class="metric-value num">{m().totals.conversations}</span><span>conversas</span></article>

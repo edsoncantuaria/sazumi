@@ -1,7 +1,7 @@
 # Rivta
 
-Eu respondo minhas DMs do Instagram, Messenger e WhatsApp sem perder o
-controle: só APIs oficiais, regras minhas e uma mesa de triagem onde cada
+DMs do Instagram, Messenger e WhatsApp respondidas sem perder o
+controle: só APIs oficiais, regras próprias e uma mesa de triagem onde cada
 conversa carrega o selo da regra que respondeu.
 
 ![Landing do Rivta](docs/assets/landing.png)
@@ -19,7 +19,7 @@ conversa carrega o selo da regra que respondeu.
   variáveis (`{{nome}}`, `{{marca}}`, `{{canal}}`), transferência para
   pessoa e pausa por conversa. Testo a regra contra uma mensagem digitada
   numa simulação rotulada que nunca envia.
-- **IA presa à minha base:** com `OPENROUTER_API_KEY`, a resposta sai só do
+- **IA presa à base:** com `OPENROUTER_API_KEY`, a resposta sai só do
   FAQ cadastrado da marca. Sem resposta na base, chama uma pessoa — preço e
   política nunca são inventados. Aprovação de rascunho é configurável.
 - **Mesa de triagem:** conversas por trilha de canal, estado
