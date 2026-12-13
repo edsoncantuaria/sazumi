@@ -103,3 +103,66 @@ test("mobile: barra inferior e triagem sem overflow", async ({ page }) => {
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("triagem: chip de espera e o filtro, combobox sem duplicar e detalhe em drawer no mobile", async ({ page, request }) => {
+  const mail = `espera-${Date.now()}@example.com`;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Criar conta" }).first().click();
+  await page.getByLabel("Nome").fill("Marina Espera");
+  await page.getByLabel("E-mail").fill(mail);
+  await page.getByLabel("Senha").fill("senha-forte-e2e");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("heading", { name: "Criar marca" })).toBeVisible();
+  await page.getByLabel("Nome da marca").fill("Loja Espera E2E");
+  await page.getByRole("button", { name: "Criar marca" }).click();
+  await expect(page.getByText("Nenhuma conversa nesta fila")).toBeVisible();
+
+  await page.locator(".rail-nav").getByRole("button", { name: "Canais" }).click();
+  await page.getByRole("button", { name: "Conectar canal" }).first().click();
+  await page.getByLabel(/ID da conta/).fill("ig-e2e-2");
+  await page.getByLabel(/Nome na triagem/).fill("@esperae2e");
+  await page.getByLabel(/Token oficial/).fill("token-e2e");
+  await page.getByLabel(/App secret/).fill("secret-e2e-2");
+  await page.getByRole("dialog").getByRole("button", { name: "Conectar canal" }).click();
+  await expect(page.getByText("conectado").first()).toBeVisible();
+
+  // DM pedindo atendente cai em espera de pessoa
+  const payload = {
+    object: "instagram",
+    entry: [{ id: "ig-e2e-2", messaging: [{
+      sender: { id: "cliente-espera" }, recipient: { id: "ig-e2e-2" },
+      message: { text: "Quero falar com um atendente, por favor." },
+    }] }],
+  };
+  const raw = JSON.stringify(payload);
+  const signature = `sha256=${createHmac("sha256", "secret-e2e-2").update(raw).digest("hex")}`;
+  const good = await request.post("/api/webhooks/meta", {
+    headers: { "x-hub-signature-256": signature }, data: raw,
+  });
+  expect(good.status()).toBe(200);
+
+  await page.locator(".rail-nav").getByRole("button", { name: "Triagem" }).click();
+  await page.reload();
+
+  // o chip e o filtro de espera; o combobox de estado nao duplica a opcao
+  const chip = page.getByRole("button", { name: /Esperando pessoa/ });
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".conv")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Estado:/ }).click();
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("option", { name: "Esperando pessoa" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+
+  // no mobile o detalhe vira drawer: fechado ate tocar na conversa
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".conv-detail")).toBeHidden();
+  await page.locator(".conv").first().click();
+  await expect(page.locator(".conv-detail")).toBeVisible();
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.locator(".conv-detail")).toBeHidden();
+});
