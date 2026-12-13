@@ -18,7 +18,7 @@ carries the stamp of the rule that replied.
 - **Rules:** keyword, intent (question/order/complaint/spam/human), menu
   options, business hours, away message, template variables
   (`{{nome}}`, `{{marca}}`, `{{canal}}`), human handoff and per-conversation
-  pause. I test a rule against a typed message in a labelled simulation that
+  pause. Rules are tested against a typed message in a labelled simulation that
   never sends.
 - **AI bound to the base:** with `OPENROUTER_API_KEY`, replies come only from
   the brand's registered FAQ. No base answer means escalation to a person —
@@ -33,7 +33,7 @@ carries the stamp of the rule that replied.
 - **Billing:** Mercado Pago or Stripe subscription, 1–12 installments and
   partial payment (part now, rest later), signed webhooks, receipts and
   history. No provider configured means a clear error, never a fake checkout.
-- **Languages:** pt-BR, English and Spanish, first-person copy, own
+- **Languages:** pt-BR, English and Spanish, impersonal copy, own
   modal/toast/select/file components (no native browser UI).
 
 ![Rules](docs/assets/regras.png)
