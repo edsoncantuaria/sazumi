@@ -1,9 +1,9 @@
 import { For, Show, createEffect, createSignal, type JSX } from "solid-js";
-import { api, post, t, type Brand, type Faq, type Locale, type Rule } from "./lib.js";
-import { Info, Modal, Select } from "./ui.js";
+import { api, post, t, type Brand, type Faq, type Locale, type Rule, type ShowToast } from "./lib.js";
+import { ActionMenu, Info, Modal, Select } from "./ui.js";
 
 export function Rules(props: {
-  locale: Locale; brand: Brand; toast: (msg: string, bad?: boolean) => void;
+  locale: Locale; brand: Brand; toast: ShowToast;
 }): JSX.Element {
   const d = () => t(props.locale);
   const [rules, setRules] = createSignal<Rule[]>([]);
@@ -58,26 +58,37 @@ export function Rules(props: {
   return (
     <section class="panel-section">
       <header class="section-head">
-        <h2>{d().rules} <Info text="Prioridade menor decide primeiro. Variáveis na resposta: {{nome}}, {{marca}}, {{canal}}. Menu responde quando o cliente digita a opção." /></h2>
-        <button type="button" class="btn btn-coral" onClick={() => { startEdit(); setShowForm(true); }}>{d().add}</button>
+        <h1>{d().rules} <Info text="Prioridade menor decide primeiro. Variáveis na resposta: {{nome}}, {{marca}}, {{canal}}. Menu responde quando o cliente digita a opção." /></h1>
+        <button type="button" class="btn btn-coral" onClick={() => { startEdit(); setShowForm(true); }}>{d().createRule}</button>
       </header>
-      <div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Prioridade</th><th>Regra</th><th>Tipo</th><th>Gatilho</th><th>Ação</th><th>Canal</th><th /></tr></thead>
-        <tbody>
-          <For each={rules()}>{(rule) => (
-            <tr class={rule.active ? "" : "row-off"}>
-              <td class="num">{rule.priority}</td><td><strong>{rule.name}</strong>
-                <span class="cell-sub">{rule.response}</span></td>
-              <td>{({ keyword: 'Palavra-chave', intent: 'Intenção', menu: 'Menu' } as Record<string, string>)[rule.kind] ?? rule.kind}</td><td>{rule.trigger}</td><td>{({ reply: 'Responder', handoff: 'Transferir', menu: 'Enviar menu' } as Record<string, string>)[rule.action] ?? rule.action}</td><td>{rule.channelKind === 'all' ? d().allChannels : rule.channelKind}</td>
-              <td class="row-actions">
-                <button type="button" class="btn btn-soft" onClick={() => { startEdit(rule); setShowForm(true); }}>{d().edit}</button>
-                <button type="button" class="btn btn-ghost-danger" onClick={() => setConfirmDelete(rule)}>{d().remove}</button>
-              </td>
-            </tr>
-          )}</For>
-        </tbody>
-      </table></div>
-      <Show when={rules().length === 0}><p class="empty">Nenhuma regra ainda. Crio a primeira pelo botão acima.</p></Show>
+      <Show when={rules().length > 0} fallback={
+        <div class="empty-state">
+          <p class="empty">Nenhuma regra cadastrada ainda.</p>
+          <button type="button" class="btn btn-coral" onClick={() => { startEdit(); setShowForm(true); }}>{d().createRule}</button>
+        </div>
+      }>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Prioridade</th><th>Regra</th><th>Tipo</th><th>Gatilho</th><th>Ação</th><th>Canal</th><th /></tr></thead>
+          <tbody>
+            <For each={rules()}>{(rule) => (
+              <tr class={rule.active ? "" : "row-off"}>
+                <td class="num">{rule.priority}</td><td><strong>{rule.name}</strong>
+                  <span class="cell-sub">{rule.response}</span></td>
+                <td>{({ keyword: "Palavra-chave", intent: "Intenção", menu: "Menu" } as Record<string, string>)[rule.kind] ?? rule.kind}</td>
+                <td>{rule.trigger}</td>
+                <td>{({ reply: "Responder", handoff: "Transferir", menu: "Enviar menu" } as Record<string, string>)[rule.action] ?? rule.action}</td>
+                <td>{rule.channelKind === "all" ? d().allChannels : rule.channelKind}</td>
+                <td class="row-actions">
+                  <ActionMenu label={d().moreActions} items={[
+                    { label: d().edit, onClick: () => { startEdit(rule); setShowForm(true); } },
+                    { label: d().remove, danger: true, onClick: () => setConfirmDelete(rule) },
+                  ]} />
+                </td>
+              </tr>
+            )}</For>
+          </tbody>
+        </table></div>
+      </Show>
 
       <div class="sim-box">
         <h3>{d().simulate}</h3>
@@ -87,13 +98,13 @@ export function Rules(props: {
             { value: "whatsapp", label: "WhatsApp" }]} />
           <input value={simText()} placeholder={d().simulatePh} aria-label={d().simulatePh}
             onInput={(e) => setSimText(e.currentTarget.value)} />
-          <button type="button" class="btn btn-coral" onClick={() => void simulate()}>{d().simulate}</button>
+          <button type="button" class="btn btn-soft" onClick={() => void simulate()}>{d().simulate}</button>
         </div>
         <Show when={simResult()}><p class="sim-result" role="status">{simResult()}</p></Show>
       </div>
 
       <Show when={showForm()}>
-        <Modal title={editing() ? d().edit : d().add} onClose={() => setShowForm(false)}>
+        <Modal title={editing() ? d().edit : d().createRule} onClose={() => setShowForm(false)}>
           <form class="form-grid" onSubmit={(e) => void save(e)}>
             <label class="field"><span class="field-label">Nome da regra</span>
               <input value={form().name} required onInput={(e) => setForm({ ...form(), name: e.currentTarget.value })} /></label>
@@ -130,7 +141,7 @@ export function Rules(props: {
       <Show when={confirmDelete()}>
         {(rule) => (
           <Modal title={d().remove} onClose={() => setConfirmDelete(null)}>
-            <p>Removo a regra “{rule().name}”? As conversas antigas mantêm o selo dela.</p>
+            <p>Remover a regra “{rule().name}”? As conversas antigas mantêm o selo dela.</p>
             <div class="form-actions">
               <button type="button" class="btn btn-soft" onClick={() => setConfirmDelete(null)}>{d().cancel}</button>
               <button type="button" class="btn btn-danger" onClick={() => void (async () => {
@@ -146,10 +157,11 @@ export function Rules(props: {
 }
 
 export function Base(props: {
-  locale: Locale; brand: Brand; toast: (msg: string, bad?: boolean) => void;
+  locale: Locale; brand: Brand; toast: ShowToast;
 }): JSX.Element {
   const d = () => t(props.locale);
   const [faqs, setFaqs] = createSignal<Faq[]>([]);
+  const [showForm, setShowForm] = createSignal(false);
   const [question, setQuestion] = createSignal("");
   const [answer, setAnswer] = createSignal("");
   async function load(): Promise<void> {
@@ -160,37 +172,60 @@ export function Base(props: {
   return (
     <section class="panel-section">
       <header class="section-head">
-        <h2>{d().base} <Info text="É daqui — e só daqui — que a IA pode responder. Preço e política que não estão aqui não são inventados: a conversa vai para uma pessoa." /></h2>
+        <h1>{d().base} <Info text="É daqui — e só daqui — que a IA pode responder. Preço e política que não estão aqui não são inventados: a conversa vai para uma pessoa." /></h1>
+        <button type="button" class="btn btn-coral" onClick={() => setShowForm(true)}>{d().addFaq}</button>
       </header>
-      <div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Pergunta</th><th>Resposta confirmada</th><th /></tr></thead>
-        <tbody>
-          <For each={faqs()}>{(faq) => (
-            <tr><td><strong>{faq.question}</strong></td><td>{faq.answer}</td>
-              <td><button type="button" class="btn btn-ghost-danger" onClick={() => void (async () => {
-                await api(`/api/faqs/${faq.id}`, { method: "DELETE" }); await load();
-              })()}>{d().remove}</button></td></tr>
-          )}</For>
-        </tbody>
-      </table></div>
-      <form class="form-grid faq-form" onSubmit={(e) => {
-        e.preventDefault();
-        void (async () => {
-          try {
-            await post(`/api/brands/${props.brand.id}/faqs`, { question: question(), answer: answer() });
-            setQuestion(""); setAnswer(""); props.toast(d().save); await load();
-          } catch (err) {
-            const code = err instanceof Error ? err.message : "error";
-            props.toast(d().errors[code] ?? code, true);
-          }
-        })();
-      }}>
-        <label class="field"><span class="field-label">Pergunta que recebo</span>
-          <input value={question()} required onInput={(e) => setQuestion(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">Resposta que confirmo</span>
-          <input value={answer()} required onInput={(e) => setAnswer(e.currentTarget.value)} /></label>
-        <button type="submit" class="btn btn-coral">{d().add}</button>
-      </form>
+      <Show when={faqs().length > 0} fallback={
+        <div class="empty-state">
+          <p class="empty">Nenhuma pergunta cadastrada na base ainda.</p>
+          <button type="button" class="btn btn-coral" onClick={() => setShowForm(true)}>{d().addFaq}</button>
+        </div>
+      }>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Pergunta</th><th>Resposta confirmada</th><th /></tr></thead>
+          <tbody>
+            <For each={faqs()}>{(faq) => (
+              <tr><td><strong>{faq.question}</strong></td><td>{faq.answer}</td>
+                <td class="row-actions">
+                  <ActionMenu label={d().moreActions} items={[
+                    {
+                      label: d().remove, danger: true,
+                      onClick: () => void (async () => {
+                        await api(`/api/faqs/${faq.id}`, { method: "DELETE" });
+                        props.toast(d().remove); await load();
+                      })(),
+                    },
+                  ]} />
+                </td></tr>
+            )}</For>
+          </tbody>
+        </table></div>
+      </Show>
+      <Show when={showForm()}>
+        <Modal title={d().addFaq} onClose={() => setShowForm(false)}>
+          <form class="form-grid" onSubmit={(e) => {
+            e.preventDefault();
+            void (async () => {
+              try {
+                await post(`/api/brands/${props.brand.id}/faqs`, { question: question(), answer: answer() });
+                setQuestion(""); setAnswer(""); setShowForm(false); props.toast(d().save); await load();
+              } catch (err) {
+                const code = err instanceof Error ? err.message : "error";
+                props.toast(d().errors[code] ?? code, true);
+              }
+            })();
+          }}>
+            <label class="field field-wide"><span class="field-label">Pergunta frequente</span>
+              <input value={question()} required onInput={(e) => setQuestion(e.currentTarget.value)} /></label>
+            <label class="field field-wide"><span class="field-label">Resposta confirmada</span>
+              <textarea rows="3" value={answer()} required onInput={(e) => setAnswer(e.currentTarget.value)} /></label>
+            <div class="form-actions">
+              <button type="button" class="btn btn-soft" onClick={() => setShowForm(false)}>{d().cancel}</button>
+              <button type="submit" class="btn btn-coral">{d().save}</button>
+            </div>
+          </form>
+        </Modal>
+      </Show>
     </section>
   );
 }
