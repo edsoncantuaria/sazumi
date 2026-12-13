@@ -17,7 +17,7 @@ conversa carrega o selo da regra que respondeu.
 - **Regras:** palavra-chave, intenção (pergunta/pedido/reclamação/spam/
   humano), menu de opções, horário de atendimento, mensagem de ausência,
   variáveis (`{{nome}}`, `{{marca}}`, `{{canal}}`), transferência para
-  pessoa e pausa por conversa. Testo a regra contra uma mensagem digitada
+  pessoa e pausa por conversa. A regra é testada contra uma mensagem digitada
   numa simulação rotulada que nunca envia.
 - **IA presa à base:** com `OPENROUTER_API_KEY`, a resposta sai só do
   FAQ cadastrado da marca. Sem resposta na base, chama uma pessoa — preço e
@@ -32,7 +32,7 @@ conversa carrega o selo da regra que respondeu.
 - **Cobrança:** assinatura Mercado Pago ou Stripe, 1–12x e pagamento
   parcial (uma parte agora, o resto depois), webhook assinado, recibo e
   histórico. Sem provedor, erro claro — nunca checkout falso.
-- **Idiomas:** pt-BR, inglês e espanhol, copy em primeira pessoa, modal/
+- **Idiomas:** pt-BR, inglês e espanhol, copy impessoal, modal/
   aviso/seletor/arquivo próprios (zero UI nativa).
 
 ![Regras](docs/assets/regras.png)
@@ -56,10 +56,10 @@ npm start              # http://localhost:8787
 
 ## Configurar os canais
 
-1. Crio um app Meta com Instagram/Messenger e/ou WhatsApp Cloud.
-2. No Rivta, conecto cada canal com ID da conta/phone number, token oficial
+1. Criar um app Meta com Instagram/Messenger e/ou WhatsApp Cloud.
+2. No Rivta, conectar cada canal com ID da conta/phone number, token oficial
    e app secret. O Rivta mostra o caminho do webhook e o verify token.
-3. Aponto o webhook da Meta para `https://meu-host/api/webhooks/meta`
+3. Apontar o webhook da Meta para `https://host/api/webhooks/meta`
    (WhatsApp: `/api/webhooks/whatsapp`) com esse verify token.
 4. O envio usa `POST /me/messages` (Instagram/Messenger) e
    `POST /{phone-number-id}/messages` (WhatsApp) na Graph API.

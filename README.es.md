@@ -1,7 +1,7 @@
 # Rivta
 
 DMs de Instagram, Messenger y WhatsApp respondidas sin perder el control:
-solo APIs oficiales, reglas mías y una mesa de triaje donde cada
+solo APIs oficiales, reglas propias y una mesa de triaje donde cada
 conversación lleva el sello de la regla que respondió.
 
 ![Landing de Rivta](docs/assets/landing.png)
@@ -18,7 +18,7 @@ conversación lleva el sello de la regla que respondió.
 - **Reglas:** palabra clave, intención (pregunta/pedido/reclamo/spam/
   humano), menú de opciones, horario de atención, mensaje de ausencia,
   variables (`{{nome}}`, `{{marca}}`, `{{canal}}`), transferencia a una
-  persona y pausa por conversación. Pruebo la regla contra un mensaje en
+  persona y pausa por conversación. La regla se prueba contra un mensaje en
   una simulación etiquetada que nunca envía.
 - **IA atada a la base:** con `OPENROUTER_API_KEY`, la respuesta sale solo
   del FAQ registrado de la marca. Sin respuesta en la base, llama a una
@@ -34,7 +34,7 @@ conversación lleva el sello de la regla que respondió.
 - **Cobro:** suscripción Mercado Pago o Stripe, 1–12 cuotas y pago parcial
   (una parte ahora, el resto después), webhook firmado, recibo e historial.
   Sin proveedor, error claro — nunca un checkout falso.
-- **Idiomas:** pt-BR, inglés y español, texto en primera persona,
+- **Idiomas:** pt-BR, inglés y español, texto impersonal,
   modal/aviso/selector/archivo propios (cero UI nativa).
 
 ![Reglas](docs/assets/regras.png)
@@ -58,10 +58,10 @@ npm start              # http://localhost:8787
 
 ## Configurar los canales
 
-1. Creo una app Meta con Instagram/Messenger y/o WhatsApp Cloud.
-2. En Rivta conecto cada canal con ID de cuenta/phone number, token oficial
+1. Crear una app Meta con Instagram/Messenger y/o WhatsApp Cloud.
+2. En Rivta, conectar cada canal con ID de cuenta/phone number, token oficial
    y app secret. Rivta muestra la ruta del webhook y el verify token.
-3. Apunto el webhook de Meta a `https://mi-host/api/webhooks/meta`
+3. Apuntar el webhook de Meta a `https://host/api/webhooks/meta`
    (WhatsApp: `/api/webhooks/whatsapp`) con ese verify token.
 4. El envío usa `POST /me/messages` (Instagram/Messenger) y
    `POST /{phone-number-id}/messages` (WhatsApp) en la Graph API.
