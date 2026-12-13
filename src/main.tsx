@@ -1,5 +1,5 @@
 import { render } from "solid-js/web";
-import "@fontsource-variable/work-sans";
+import "@fontsource-variable/inter";
 import "./styles.css";
 import { App } from "./App.js";
 
