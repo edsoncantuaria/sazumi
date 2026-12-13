@@ -30,7 +30,7 @@ export function startMockProviders(port) {
         const known = system.includes("sábado") && question.toLowerCase().includes("sábado");
         return send(200, {
           choices: [{ message: { content: known
-            ? "Abrimos sábado das 9h às 13h, como está na minha base."
+            ? "Abrimos sábado das 9h às 13h, como está na base."
             : "Não tenho essa informação confirmada; vou chamar uma pessoa da equipe." } }],
         });
       }

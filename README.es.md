@@ -1,6 +1,6 @@
 # Rivta
 
-Respondo mis DMs de Instagram, Messenger y WhatsApp sin perder el control:
+DMs de Instagram, Messenger y WhatsApp respondidas sin perder el control:
 solo APIs oficiales, reglas mías y una mesa de triaje donde cada
 conversación lleva el sello de la regla que respondió.
 
@@ -20,7 +20,7 @@ conversación lleva el sello de la regla que respondió.
   variables (`{{nome}}`, `{{marca}}`, `{{canal}}`), transferencia a una
   persona y pausa por conversación. Pruebo la regla contra un mensaje en
   una simulación etiquetada que nunca envía.
-- **IA atada a mi base:** con `OPENROUTER_API_KEY`, la respuesta sale solo
+- **IA atada a la base:** con `OPENROUTER_API_KEY`, la respuesta sale solo
   del FAQ registrado de la marca. Sin respuesta en la base, llama a una
   persona — el precio y la política nunca se inventan. La aprobación de
   borradores es configurable.

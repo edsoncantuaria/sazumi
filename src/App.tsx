@@ -155,7 +155,7 @@ function CreateBrand(props: {
   return (
     <section class="panel-section create-brand">
       <h2>{d().createBrand}</h2>
-      <p class="muted">Minha marca é quem responde: logo, horário, menu e ausência vivem nela.</p>
+      <p class="muted">A marca é quem responde: logo, horário, menu e ausência vivem nela.</p>
       <form class="form-grid" onSubmit={(e) => {
         e.preventDefault();
         void (async () => {
