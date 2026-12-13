@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createSignal, onMount, type JSX } from "solid-js";
-import { api, post, t, type Brand, type Locale, type User } from "./lib.js";
+import { api, post, t, type Brand, type Locale, type ShowToast, type ToastAction, type User } from "./lib.js";
 import { Landing } from "./Landing.js";
 import { Auth } from "./Auth.js";
 import { Triage } from "./Triage.js";
@@ -9,7 +9,7 @@ import { LogoPicker, Select } from "./ui.js";
 import { LanguagePicker } from "./LanguagePicker.js";
 
 type View = "landing" | "auth" | "app";
-type Section = "triage" | "rules" | "base" | "channels" | "brand" | "metrics" | "billing";
+export type Section = "triage" | "rules" | "base" | "channels" | "brand" | "metrics" | "billing";
 
 export function App(): JSX.Element {
   const [locale, setLocale] = createSignal<Locale>(
@@ -20,17 +20,17 @@ export function App(): JSX.Element {
   const [brands, setBrands] = createSignal<Brand[]>([]);
   const [brandId, setBrandId] = createSignal(0);
   const [section, setSection] = createSignal<Section>("triage");
-  const [channelFilter, setChannelFilter] = createSignal("");
-  const [toast, setToast] = createSignal("");
-  const [toastBad, setToastBad] = createSignal(false);
+  const [toast, setToast] = createSignal<{ msg: string; bad: boolean; action?: ToastAction } | null>(null);
+  let toastTimer: number | undefined;
   const resetToken = new URLSearchParams(window.location.search).get("reset") ?? "";
   const d = () => t(locale());
   const brand = () => brands().find((b) => b.id === brandId()) ?? brands()[0];
 
-  function showToast(msg: string, bad = false): void {
-    setToast(msg); setToastBad(bad);
-    window.setTimeout(() => setToast(""), 4200);
-  }
+  const showToast: ShowToast = (msg, bad = false, action) => {
+    window.clearTimeout(toastTimer);
+    setToast({ msg, bad, action });
+    toastTimer = window.setTimeout(() => setToast(null), action ? 6500 : 4200);
+  };
   async function loadBrands(): Promise<void> {
     const r = await api<{ brands: Brand[] }>("/api/brands");
     setBrands(r.brands);
@@ -50,12 +50,6 @@ export function App(): JSX.Element {
     { id: "brand", label: d().brand }, { id: "metrics", label: d().metrics },
     { id: "billing", label: d().billing },
   ];
-  const trails = [
-    { kind: "", label: () => d().allChannels },
-    { kind: "instagram", label: () => "Instagram" },
-    { kind: "messenger", label: () => "Messenger" },
-    { kind: "whatsapp", label: () => "WhatsApp" },
-  ];
 
   return (
     <>
@@ -71,19 +65,8 @@ export function App(): JSX.Element {
       </Show>
       <Show when={view() === "app" && user()}>
         <div class="shell">
-          <aside class="rail" aria-label={d().channels}>
+          <aside class="rail" aria-label="Rivta">
             <span class="wordmark wordmark-dark"><span class="mark" aria-hidden="true">R</span>Rivta</span>
-            <div class="rail-trails">
-              <For each={trails}>{(trail) => (
-                <button type="button"
-                  class={channelFilter() === trail.kind ? "trail-btn active" : "trail-btn"}
-                  aria-pressed={channelFilter() === trail.kind}
-                  onClick={() => { setChannelFilter(trail.kind); setSection("triage"); }}>
-                  <span class={`trail-node node-${trail.kind || "all"}`} aria-hidden="true" />
-                  <span class="trail-btn-label">{trail.label()}</span>
-                </button>
-              )}</For>
-            </div>
             <nav class="rail-nav" aria-label="Rivta">
               <For each={sections()}>{(s) => (
                 <button type="button" class={section() === s.id ? "rail-link active" : "rail-link"}
@@ -113,7 +96,7 @@ export function App(): JSX.Element {
               {(b) => (
                 <>
                   <Show when={section() === "triage"}>
-                    <Triage locale={locale()} brand={b()} channelFilter={channelFilter()} toast={showToast} />
+                    <Triage locale={locale()} brand={b()} toast={showToast} onNavigate={setSection} />
                   </Show>
                   <Show when={section() === "rules"}><Rules locale={locale()} brand={b()} toast={showToast} /></Show>
                   <Show when={section() === "base"}><Base locale={locale()} brand={b()} toast={showToast} /></Show>
@@ -140,21 +123,32 @@ export function App(): JSX.Element {
         </div>
       </Show>
       <Show when={toast()}>
-        <div class={toastBad() ? "toast toast-bad" : "toast"} role="status">{toast()}</div>
+        {(item) => (
+          <div class={item().bad ? "toast toast-bad" : "toast"} role="status">
+            <span>{item().msg}</span>
+            <Show when={item().action}>
+              {(act) => (
+                <button type="button" class="toast-action" onClick={() => { act().onClick(); setToast(null); }}>
+                  {act().label}
+                </button>
+              )}
+            </Show>
+          </div>
+        )}
       </Show>
     </>
   );
 }
 
 function CreateBrand(props: {
-  locale: Locale; toast: (msg: string, bad?: boolean) => void; onCreated: (b: Brand) => void;
+  locale: Locale; toast: ShowToast; onCreated: (b: Brand) => void;
 }): JSX.Element {
   const d = () => t(props.locale);
   const [name, setName] = createSignal("");
   const [logo, setLogo] = createSignal<File | null>(null);
   return (
     <section class="panel-section create-brand">
-      <h2>{d().createBrand}</h2>
+      <h1>{d().createBrand}</h1>
       <p class="muted">A marca é quem responde: logo, horário, menu e ausência vivem nela.</p>
       <form class="form-grid" onSubmit={(e) => {
         e.preventDefault();
@@ -163,7 +157,7 @@ function CreateBrand(props: {
           form.set("name", name());
           form.set("locale", props.locale);
           form.set("menuMessage", "Oi, {{nome}}! Digite 1 para preços, 2 para horários ou 3 para falar com uma pessoa.");
-          form.set("awayMessage", "Oi, {{nome}}! Agora estamos fora do horário da {{marca}}. Deixe sua mensagem que respondo no próximo horário de atendimento.");
+          form.set("awayMessage", "Oi, {{nome}}! Fora do horário de atendimento da {{marca}}. Deixe sua mensagem para retorno no próximo horário.");
           if (logo()) form.set("logo", logo() as File);
           try {
             const r = await api<{ brand: Brand }>("/api/brands", { method: "POST", body: form });
@@ -178,7 +172,9 @@ function CreateBrand(props: {
           onFile={setLogo} onRemove={() => setLogo(null)} />
         <label class="field"><span class="field-label">{d().brandName}</span>
           <input value={name()} required onInput={(e) => setName(e.currentTarget.value)} /></label>
-        <button type="submit" class="btn btn-coral">{d().createBrand}</button>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-coral">{d().createBrand}</button>
+        </div>
       </form>
     </section>
   );

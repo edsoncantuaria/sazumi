@@ -1,15 +1,16 @@
 import { For, Show, createEffect, createSignal, type JSX } from "solid-js";
 import {
   api, channelLabel, money, post, t,
-  type Brand, type Channel, type Locale, type User,
+  type Brand, type Channel, type Locale, type ShowToast, type User,
 } from "./lib.js";
-import { Info, LogoPicker, Select } from "./ui.js";
+import { ActionMenu, Info, LogoPicker, Modal, Select } from "./ui.js";
 
 export function Channels(props: {
-  locale: Locale; brand: Brand; toast: (msg: string, bad?: boolean) => void;
+  locale: Locale; brand: Brand; toast: ShowToast;
 }): JSX.Element {
   const d = () => t(props.locale);
   const [channels, setChannels] = createSignal<Channel[]>([]);
+  const [showForm, setShowForm] = createSignal(false);
   const [kind, setKind] = createSignal("instagram");
   const [externalId, setExternalId] = createSignal("");
   const [displayName, setDisplayName] = createSignal("");
@@ -23,68 +24,86 @@ export function Channels(props: {
   return (
     <section class="panel-section">
       <header class="section-head">
-        <h2>{d().channels} <Info text="Só APIs oficiais: Instagram/Messenger pela Meta Graph e WhatsApp Cloud. O token fica cifrado no servidor e nunca volta para a tela. Sem token, o canal fica desconectado e nada é enviado." /></h2>
+        <h1>{d().channels} <Info text="Só APIs oficiais: Instagram/Messenger pela Meta Graph e WhatsApp Cloud. O token fica cifrado no servidor e nunca volta para a tela. Sem token, o canal fica desconectado e nada é enviado." /></h1>
+        <button type="button" class="btn btn-coral" onClick={() => setShowForm(true)}>{d().connectChannel}</button>
       </header>
-      <div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Canal</th><th>Conta</th><th>Estado</th><th>Webhook</th><th /></tr></thead>
-        <tbody>
-          <For each={channels()}>{(ch) => (
-            <tr>
-              <td><strong>{channelLabel(ch.kind)}</strong></td>
-              <td>{ch.displayName || ch.externalId}<span class="cell-sub">{ch.externalId}</span></td>
-              <td>{ch.hasToken ? d().connected : d().disconnected}
-                <Show when={ch.lastError}><span class="cell-sub cell-bad">{ch.lastError}</span></Show></td>
-              <td class="mono">/api/webhooks/{ch.kind === "whatsapp" ? "whatsapp" : "meta"}
-                <span class="cell-sub">verify: {ch.verifyToken}</span></td>
-              <td><Show when={ch.hasToken}>
-                <button type="button" class="btn btn-ghost-danger" onClick={() => void (async () => {
-                  await api(`/api/channels/${ch.id}`, { method: "DELETE" });
-                  props.toast(d().disconnected); await load();
-                })()}>Desconectar</button>
-              </Show></td>
-            </tr>
-          )}</For>
-        </tbody>
-      </table></div>
-      <Show when={channels().length === 0}>
-        <p class="empty">Nenhum canal conectado. Sem canal, regras e base ficam organizadas, mas nada é enviado.</p>
+      <Show when={channels().length > 0} fallback={
+        <div class="empty-state">
+          <p class="empty">Nenhum canal conectado. Sem canal, regras e base ficam organizadas, mas nada é enviado.</p>
+          <button type="button" class="btn btn-coral" onClick={() => setShowForm(true)}>{d().connectChannel}</button>
+        </div>
+      }>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Canal</th><th>Conta</th><th>Estado</th><th>Webhook</th><th /></tr></thead>
+          <tbody>
+            <For each={channels()}>{(ch) => (
+              <tr>
+                <td><strong>{channelLabel(ch.kind)}</strong></td>
+                <td>{ch.displayName || ch.externalId}<span class="cell-sub">{ch.externalId}</span></td>
+                <td>{ch.hasToken ? d().connected : d().disconnected}
+                  <Show when={ch.lastError}><span class="cell-sub cell-bad">{ch.lastError}</span></Show></td>
+                <td class="mono">/api/webhooks/{ch.kind === "whatsapp" ? "whatsapp" : "meta"}
+                  <span class="cell-sub">verify: {ch.verifyToken}</span></td>
+                <td class="row-actions"><Show when={ch.hasToken}>
+                  <ActionMenu label={d().moreActions} items={[
+                    {
+                      label: "Desconectar", danger: true,
+                      onClick: () => void (async () => {
+                        await api(`/api/channels/${ch.id}`, { method: "DELETE" });
+                        props.toast(d().disconnected); await load();
+                      })(),
+                    },
+                  ]} />
+                </Show></td>
+              </tr>
+            )}</For>
+          </tbody>
+        </table></div>
       </Show>
-      <form class="form-grid" onSubmit={(e) => {
-        e.preventDefault();
-        void (async () => {
-          try {
-            await post(`/api/brands/${props.brand.id}/channels`, {
-              kind: kind(), externalId: externalId(), displayName: displayName(),
-              token: token(), appSecret: appSecret(),
-            });
-            setToken(""); setAppSecret(""); props.toast(d().connected); await load();
-          } catch (err) {
-            const code = err instanceof Error ? err.message : "error";
-            props.toast(d().errors[code] ?? code, true);
-          }
-        })();
-      }}>
-        <Select label="Canal oficial" value={kind()} onChange={setKind} options={[
-          { value: "instagram", label: "Instagram" }, { value: "messenger", label: "Messenger" },
-          { value: "whatsapp", label: "WhatsApp Cloud" }]} />
-        <label class="field"><span class="field-label">ID da conta / phone number ID</span>
-          <input value={externalId()} required onInput={(e) => setExternalId(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">Nome na triagem</span>
-          <input value={displayName()} onInput={(e) => setDisplayName(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">Token oficial (fica cifrado)</span>
-          <input type="password" value={token()} required autocomplete="off"
-            onInput={(e) => setToken(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">App secret (assina o webhook)</span>
-          <input type="password" value={appSecret()} autocomplete="off"
-            onInput={(e) => setAppSecret(e.currentTarget.value)} /></label>
-        <button type="submit" class="btn btn-coral">Conectar canal</button>
-      </form>
+      <Show when={showForm()}>
+        <Modal title={d().connectChannel} onClose={() => setShowForm(false)}>
+          <form class="form-grid" onSubmit={(e) => {
+            e.preventDefault();
+            void (async () => {
+              try {
+                await post(`/api/brands/${props.brand.id}/channels`, {
+                  kind: kind(), externalId: externalId(), displayName: displayName(),
+                  token: token(), appSecret: appSecret(),
+                });
+                setExternalId(""); setDisplayName(""); setToken(""); setAppSecret("");
+                setShowForm(false); props.toast(d().connected); await load();
+              } catch (err) {
+                const code = err instanceof Error ? err.message : "error";
+                props.toast(d().errors[code] ?? code, true);
+              }
+            })();
+          }}>
+            <Select label="Canal oficial" value={kind()} onChange={setKind} options={[
+              { value: "instagram", label: "Instagram" }, { value: "messenger", label: "Messenger" },
+              { value: "whatsapp", label: "WhatsApp Cloud" }]} />
+            <label class="field"><span class="field-label">ID da conta / phone number ID</span>
+              <input value={externalId()} required onInput={(e) => setExternalId(e.currentTarget.value)} /></label>
+            <label class="field"><span class="field-label">Nome na triagem</span>
+              <input value={displayName()} onInput={(e) => setDisplayName(e.currentTarget.value)} /></label>
+            <label class="field"><span class="field-label">Token oficial (fica cifrado)</span>
+              <input type="password" value={token()} required autocomplete="off"
+                onInput={(e) => setToken(e.currentTarget.value)} /></label>
+            <label class="field field-wide"><span class="field-label">App secret (assina o webhook)</span>
+              <input type="password" value={appSecret()} autocomplete="off"
+                onInput={(e) => setAppSecret(e.currentTarget.value)} /></label>
+            <div class="form-actions">
+              <button type="button" class="btn btn-soft" onClick={() => setShowForm(false)}>{d().cancel}</button>
+              <button type="submit" class="btn btn-coral">{d().connectChannel}</button>
+            </div>
+          </form>
+        </Modal>
+      </Show>
     </section>
   );
 }
 
 export function BrandSettings(props: {
-  locale: Locale; brand: Brand; toast: (msg: string, bad?: boolean) => void;
+  locale: Locale; brand: Brand; toast: ShowToast;
   onSaved: (b: Brand) => void;
 }): JSX.Element {
   const d = () => t(props.locale);
@@ -100,7 +119,7 @@ export function BrandSettings(props: {
   const [removeLogo, setRemoveLogo] = createSignal(false);
   return (
     <section class="panel-section">
-      <header class="section-head"><h2>{d().brand}</h2></header>
+      <header class="section-head"><h1>{d().brand}</h1></header>
       <form class="form-grid" onSubmit={(e) => {
         e.preventDefault();
         void (async () => {
@@ -130,20 +149,20 @@ export function BrandSettings(props: {
           <input value={name()} required onInput={(e) => setName(e.currentTarget.value)} /></label>
         <label class="field field-wide"><span class="field-label">O que a marca faz</span>
           <input value={description()} onInput={(e) => setDescription(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">Abro às</span>
+        <label class="field"><span class="field-label">Abre às</span>
           <input value={open()} placeholder="09:00" onInput={(e) => setOpen(e.currentTarget.value)} /></label>
-        <label class="field"><span class="field-label">Fecho às</span>
+        <label class="field"><span class="field-label">Fecha às</span>
           <input value={close()} placeholder="18:00" onInput={(e) => setClose(e.currentTarget.value)} /></label>
         <label class="field field-wide"><span class="field-label">Mensagem de ausência (fora do horário)</span>
           <textarea rows="2" value={away()} onInput={(e) => setAway(e.currentTarget.value)} /></label>
-        <label class="field field-wide"><span class="field-label">Menu que envio quando não sei responder</span>
+        <label class="field field-wide"><span class="field-label">Menu automático sem regra correspondente</span>
           <textarea rows="2" value={menu()} onInput={(e) => setMenu(e.currentTarget.value)} /></label>
         <label class="check-field"><input type="checkbox" checked={aiEnabled()}
           onChange={(e) => setAiEnabled(e.currentTarget.checked)} />
-          Uso IA (OpenRouter) presa à base</label>
+          Usar IA (OpenRouter) presa à base</label>
         <label class="check-field"><input type="checkbox" checked={aiApproval()}
           onChange={(e) => setAiApproval(e.currentTarget.checked)} />
-          Aprovo cada rascunho da IA antes do envio</label>
+          Aprovar cada rascunho da IA antes do envio</label>
         <div class="form-actions"><button type="submit" class="btn btn-coral">{d().save}</button></div>
       </form>
     </section>
@@ -156,7 +175,7 @@ interface BillingData {
   payments: { id: number; amountCents: number; status: string; provider: string; createdAt: string; paidAt: string | null }[];
 }
 export function Billing(props: {
-  locale: Locale; user: User; toast: (msg: string, bad?: boolean) => void;
+  locale: Locale; user: User; toast: ShowToast;
 }): JSX.Element {
   const d = () => t(props.locale);
   const [data, setData] = createSignal<BillingData | null>(null);
@@ -170,7 +189,7 @@ export function Billing(props: {
   const prices: Record<string, number> = { solo: 4900, equipe: 12900 };
   return (
     <section class="panel-section">
-      <header class="section-head"><h2>{d().billing}</h2></header>
+      <header class="section-head"><h1>{d().billing}</h1></header>
       <p>Plano atual: <strong>{data()?.plan ?? props.user.plan}</strong>
         <Show when={data() && !data()?.providers.stripe && !data()?.providers.mercadopago}>
           {" "}— nenhum provedor de pagamento configurado no servidor; a cobrança fica indisponível até configurar.
@@ -194,14 +213,14 @@ export function Billing(props: {
         <Select label="Plano" value={plan()} onChange={setPlan} options={[
           { value: "solo", label: `solo — ${money(prices["solo"] ?? 0, props.locale)}${d().perMonth}` },
           { value: "equipe", label: `equipe — ${money(prices["equipe"] ?? 0, props.locale)}${d().perMonth}` }]} />
-        <Select label="Pago com" value={provider()} onChange={setProvider} options={[
+        <Select label="Forma de pagamento" value={provider()} onChange={setProvider} options={[
           { value: "mercadopago", label: "Mercado Pago" }, { value: "stripe", label: "Stripe" }]} />
         <Select label="Parcelas" value={installments()} onChange={setInstallments}
           options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}x` }))} />
-        <label class="field"><span class="field-label">Pago uma parte agora (R$, opcional)</span>
+        <label class="field"><span class="field-label">Pagamento parcial agora (R$, opcional)</span>
           <input inputmode="decimal" value={partial()} placeholder="metade agora, resto depois"
             onInput={(e) => setPartial(e.currentTarget.value)} /></label>
-        <button type="submit" class="btn btn-coral">Ir para o pagamento</button>
+        <div class="form-actions"><button type="submit" class="btn btn-coral">Ir para o pagamento</button></div>
       </form>
       <h3>Histórico e recibos</h3>
       <div class="table-wrap"><table class="data-table">
@@ -242,7 +261,7 @@ export function Metrics(props: { locale: Locale; brand: Brand }): JSX.Element {
   });
   return (
     <section class="panel-section">
-      <header class="section-head"><h2>{d().metrics}</h2></header>
+      <header class="section-head"><h1>{d().metrics}</h1></header>
       <Show when={data()} fallback={<p class="empty">Carregando números…</p>}>
         {(m) => (
           <div class="metrics-grid">

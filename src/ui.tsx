@@ -1,9 +1,27 @@
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+
+function useDismiss(ref: () => HTMLElement | undefined, open: () => boolean, close: () => void): void {
+  onMount(() => {
+    const onDoc = (e: MouseEvent) => {
+      const el = ref();
+      if (open() && el && !el.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => { if (open() && e.key === "Escape") close(); };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    onCleanup(() => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    });
+  });
+}
 
 export function Info(props: { text: string }): JSX.Element {
   const [open, setOpen] = createSignal(false);
+  let root: HTMLSpanElement | undefined;
+  useDismiss(() => root, open, () => setOpen(false));
   return (
-    <span class="info-wrap">
+    <span ref={root} class="info-wrap">
       <button type="button" class="info-btn" aria-label="Info" aria-expanded={open()}
         onClick={() => setOpen(!open())}>i</button>
       <Show when={open()}><span class="info-pop" role="note">{props.text}</span></Show>
@@ -13,19 +31,22 @@ export function Info(props: { text: string }): JSX.Element {
 
 export interface Option { value: string; label: string }
 export function Select(props: {
-  value: string; options: Option[]; onChange: (v: string) => void; label?: string;
+  value: string; options: Option[]; onChange: (v: string) => void; label?: string; ariaLabel?: string;
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
+  let root: HTMLSpanElement | undefined;
+  useDismiss(() => root, open, () => setOpen(false));
   const current = () => props.options.find((o) => o.value === props.value)?.label ?? props.value;
   return (
-    <span class="select-wrap">
+    <span ref={root} class="select-wrap">
       <Show when={props.label}><span class="field-label">{props.label}</span></Show>
       <button type="button" class="select-btn" aria-haspopup="listbox" aria-expanded={open()}
+        aria-label={props.ariaLabel ? `${props.ariaLabel}: ${current()}` : undefined}
         onClick={() => setOpen(!open())}>
         <span>{current()}</span><span aria-hidden="true" class="chev">▾</span>
       </button>
       <Show when={open()}>
-        <span class="select-menu" role="listbox">
+        <span class="select-menu" role="listbox" aria-label={props.ariaLabel ?? props.label}>
           <For each={props.options}>{(option) => (
             <button type="button" role="option" aria-selected={option.value === props.value}
               class={option.value === props.value ? "select-item active" : "select-item"}
@@ -34,6 +55,47 @@ export function Select(props: {
             </button>
           )}</For>
         </span>
+      </Show>
+    </span>
+  );
+}
+
+export interface MenuItem { label: string; onClick: () => void; danger?: boolean }
+export function ActionMenu(props: { label: string; items: MenuItem[] }): JSX.Element {
+  const [open, setOpen] = createSignal(false);
+  let root: HTMLSpanElement | undefined;
+  useDismiss(() => root, open, () => setOpen(false));
+  return (
+    <span ref={root} class="menu-wrap">
+      <button type="button" class="btn btn-soft menu-trigger" aria-haspopup="menu" aria-expanded={open()}
+        aria-label={props.label} onClick={() => setOpen(!open())}>⋯</button>
+      <Show when={open()}>
+        <div class="menu-pop" role="menu" aria-label={props.label}>
+          <For each={props.items}>{(item) => (
+            <button type="button" role="menuitem"
+              class={item.danger ? "menu-item menu-item-danger" : "menu-item"}
+              onClick={() => { setOpen(false); item.onClick(); }}>
+              {item.label}
+            </button>
+          )}</For>
+        </div>
+      </Show>
+    </span>
+  );
+}
+
+export function Popover(props: {
+  open: boolean; onOpenChange: (v: boolean) => void; trigger: JSX.Element; children: JSX.Element;
+}): JSX.Element {
+  let root: HTMLSpanElement | undefined;
+  useDismiss(() => root, () => props.open, () => props.onOpenChange(false));
+  return (
+    <span ref={root} class="pop-wrap">
+      {props.trigger}
+      <Show when={props.open}>
+        <div class="pop-panel" role="dialog">
+          {props.children}
+        </div>
       </Show>
     </span>
   );

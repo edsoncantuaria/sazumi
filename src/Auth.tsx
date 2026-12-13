@@ -29,7 +29,7 @@ export function Auth(props: {
         setNotice("Se este e-mail tiver conta, o link de recuperação já foi enviado.");
       } else {
         await post("/api/auth/reset", { token: props.resetToken, password: password() });
-        setNotice("Senha trocada. Entro com a nova senha.");
+        setNotice("Senha alterada. Entrar com a nova senha.");
         props.onMode("login");
       }
     } catch (err) {

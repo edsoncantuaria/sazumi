@@ -14,7 +14,7 @@ export function Landing(props: {
   const d = () => t(props.locale);
   const trails = () => [
     { channel: "Instagram", msg: "Oi! Quanto custa a entrega?", seal: "preço · regra", reply: "A entrega sai por R$ 12 e chega hoje até às 18h." },
-    { channel: "WhatsApp", msg: "Quero falar com atendente", seal: "humano · transferência", reply: "Já chamei uma pessoa da equipe para continuar com você." },
+    { channel: "WhatsApp", msg: "Quero falar com atendente", seal: "humano · transferência", reply: "Uma pessoa da equipe vai continuar o atendimento." },
     { channel: "Messenger", msg: "Vocês abrem sábado?", seal: "horário · base", reply: "Abrimos sábado das 9h às 13h." },
   ];
   return (
@@ -65,7 +65,7 @@ export function Landing(props: {
               <h3>{plan.id}</h3>
               <p class="price-value">{plan.cents === 0 ? d().free : `${money(plan.cents, props.locale)}${d().perMonth}`}</p>
               <p>{plan.brands} marca(s) · {plan.channels} canal(is)</p>
-              <button type="button" class="btn btn-coral" onClick={props.onStart}>{d().start}</button>
+              <button type="button" class="btn btn-soft" onClick={props.onStart}>{d().start}</button>
             </article>
           )}</For>
         </div>
