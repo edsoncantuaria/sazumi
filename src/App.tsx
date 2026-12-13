@@ -6,6 +6,7 @@ import { Triage } from "./Triage.js";
 import { Base, Rules } from "./Rules.js";
 import { Billing, BrandSettings, Channels, Metrics } from "./Manage.js";
 import { LogoPicker, Select } from "./ui.js";
+import { LanguagePicker } from "./LanguagePicker.js";
 
 type View = "landing" | "auth" | "app";
 type Section = "triage" | "rules" | "base" | "channels" | "brand" | "metrics" | "billing";
@@ -91,9 +92,8 @@ export function App(): JSX.Element {
               )}</For>
             </nav>
             <div class="rail-foot">
-              <Select value={locale()} onChange={(v) => setLocale(v as Locale)} options={[
-                { value: "pt-BR", label: "Português" }, { value: "en", label: "English" },
-                { value: "es", label: "Español" }]} />
+              <LanguagePicker align="start" drop="up" value={locale()}
+                onChange={(v) => setLocale(v as Locale)} />
               <span class="rail-user">{user()?.name} · {user()?.plan}</span>
               <button type="button" class="btn btn-soft" onClick={() => void (async () => {
                 await post("/api/auth/logout", {}); setUser(null); setView("landing");
