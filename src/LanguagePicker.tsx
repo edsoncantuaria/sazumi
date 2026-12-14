@@ -1,4 +1,5 @@
 import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import { StateChevron } from "./ui";
 import brFlag from "./assets/flags/br.svg";
 import usFlag from "./assets/flags/us.svg";
 import esFlag from "./assets/flags/es.svg";
@@ -42,7 +43,7 @@ export function LanguagePicker(props: {
         onClick={() => setOpen(!open())}>
         <img class="lang-flag" src={FLAGS[current().code]} alt="" width={20} height={15} />
         <span class="lang-code">{current().code}</span>
-        <span aria-hidden="true">▾</span>
+        <StateChevron open={open()} />
       </button>
       <Show when={open()}>
         <ul class="lang-list" role="listbox" aria-label={label()}>

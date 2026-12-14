@@ -1,4 +1,5 @@
-import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
+import { createMorph, type Morph } from "morphicons/dom";
 
 function useDismiss(ref: () => HTMLElement | undefined, open: () => boolean, close: () => void): void {
   onMount(() => {
@@ -14,6 +15,35 @@ function useDismiss(ref: () => HTMLElement | undefined, open: () => boolean, clo
       document.removeEventListener("keydown", onKey);
     });
   });
+}
+
+/** Chevron de estado (fechado/aberto) com morph de mola; respeita o reduced-motion do sistema. */
+export function StateChevron(props: { open: boolean; class?: string }): JSX.Element {
+  let path: SVGPathElement | undefined;
+  let morph: Morph | undefined;
+  onMount(() => {
+    if (path) {
+      morph = createMorph(path, props.open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6", {
+        reducedMotion: "user",
+        strokeWidth: 2,
+      });
+    }
+  });
+  createEffect(
+    on(
+      () => props.open,
+      (open) => morph?.morphTo(open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"),
+      { defer: true },
+    ),
+  );
+  onCleanup(() => morph?.destroy());
+  return (
+    <svg class={props.class} width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      style="display:block;flex:none" aria-hidden="true">
+      <path ref={path} d="M6 9l6 6 6-6" />
+    </svg>
+  );
 }
 
 export function Info(props: { text: string }): JSX.Element {
@@ -43,7 +73,7 @@ export function Select(props: {
       <button type="button" class="select-btn" aria-haspopup="listbox" aria-expanded={open()}
         aria-label={props.ariaLabel ? `${props.ariaLabel}: ${current()}` : undefined}
         onClick={() => setOpen(!open())}>
-        <span>{current()}</span><span aria-hidden="true" class="chev">▾</span>
+        <span>{current()}</span><StateChevron open={open()} class="chev" />
       </button>
       <Show when={open()}>
         <span class="select-menu" role="listbox" aria-label={props.ariaLabel ?? props.label}>
