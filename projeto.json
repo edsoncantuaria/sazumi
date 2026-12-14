@@ -1,0 +1,24 @@
+{
+  "nome": "Rivta",
+  "slug": "rivta",
+  "descricao": "Resposta automática de DMs de Instagram, Messenger e WhatsApp só por APIs oficiais, com regras próprias, mesa de triagem e passagem para humano.",
+  "paleta": [
+    "#0E1E4A campo-azul-marinho",
+    "#081233 campo-profundo",
+    "#FF6B57 coral-acao",
+    "#C93A26 coral-texto",
+    "#E9EBF0 app-fundo",
+    "#F8F8FA superficie",
+    "#161A26 tinta",
+    "#4C5468 tinta-secundaria",
+    "#14635A automacao-verde-petroleo",
+    "#8A4B12 esperando-ocre-escuro",
+    "#A4133C pausada-magenta-tinta"
+  ],
+  "fontes": ["Work Sans"],
+  "forma": "mesa de triagem com trilhas de conversa por canal e selo de regra rotacionado, raio 6-8 sem pilula",
+  "navegacao": "trilhas verticais por canal a esquerda em marinho profundo que viram barra inferior no celular; na landing, as tres trilhas horizontais sao a estrutura",
+  "anti_padrao": ["hero em 2 colunas", "grade de cards iguais", "sidebar padrao", "pastel dominante", "gradiente roxo-azul generico", "trio clonado"],
+  "campo": "azul-marinho profundo #0E1E4A ocupando a landing inteira como tampo da mesa de triagem; app neutro denso com coral contido em acao, foco e selo",
+  "layout": "Forma: mesa de triagem com trilhas de conversa por canal e selo de regra rotacionado, raio 6-8 sem pilula; Navegacao: trilhas verticais por canal a esquerda que viram barra inferior no celular, tela principal e a triagem de conversas com a regra aplicada visivel; Anti-padrao: hero em 2 colunas, grade de cards iguais, sidebar padrao, pastel dominante, gradiente roxo-azul generico, trio clonado; Campo: azul-marinho profundo na landing e app neutro denso com coral contido em acao, foco e selo; resposta automatica de DMs Instagram/Messenger/WhatsApp so por APIs oficiais com webhook assinado, foto/logo da marca no cadastro; animacao-assinatura: ponto percorre a trilha do canal ate o selo da regra carimbar, reduced-motion troca direto"
+}
