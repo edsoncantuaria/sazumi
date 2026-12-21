@@ -1,17 +1,16 @@
 # Changelog
 
+## 2.0.0 — 2026-12-21
+
+- Product renamed to **Sazumi** (former working name removed from UI, metadata, cookie, database default and docs).
+- New identity "central serena": light field, blue-pen action color, amber rule seal, Funnel Display / Funnel Sans / Spline Sans Mono bundled locally, lucide icon set.
+- New app navigation: channel column with status and waiting counts, state flyout, destinations, thin top bar with global search; bottom bar with full-screen conversation on mobile.
+- New landing: split-word headline, test field that runs the real rule engine on demo rules, three-channel fan proof, scroll-float sections.
+- Guided empty state, finish/reopen conversation, rule pause/resume, why-this-rule context, test clock for hours/away/menu.
+- Billing: cancel open charge, payment receipt. Export: CSV (conversations, messages, rules, base, charges) and account backup JSON without secrets.
+- Session cookie gets `Secure` on https `APP_URL`; seed script refuses production.
+- All interface strings in pt-BR/EN/ES; integration journey test and extended e2e.
+
 ## 1.0.0 — 2026-12-12
 
-- Triage desk for Instagram, Messenger and WhatsApp DMs through official APIs
-  only: signed Meta webhooks, encrypted channel credentials, no scraping.
-- Automation rules (keyword, intent, menu, business hours, away message,
-  template variables, human handoff, per-conversation pause) with a labelled
-  simulation that never sends.
-- Optional OpenRouter replies bound to each brand's registered FAQ base, with
-  configurable human approval of drafts; unknown answers escalate to a person.
-- Inbox with channel trails, rule stamps, labels, search, manual replies and
-  real metrics from the database.
-- Owner accounts (scrypt, HttpOnly sessions, SMTP recovery), brand logo
-  upload with magic-byte checks, pt-BR/EN/ES interface.
-- Subscription billing via Mercado Pago or Stripe, 1–12 installments and
-  partial payment, signed webhooks, receipts and history.
+- Triage desk for Instagram, Messenger and WhatsApp DMs through official APIs only, automation rules, FAQ-bound AI replies, owner accounts, subscription billing.

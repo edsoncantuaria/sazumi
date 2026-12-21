@@ -7,10 +7,12 @@
   checked on subscription.
 - Stripe and Mercado Pago webhooks are signature-verified before any
   subscription state changes.
-- Passwords use scrypt; sessions are HttpOnly cookies; recovery tokens are
+- Passwords use scrypt; sessions are HttpOnly cookies (`Secure` when `APP_URL` is https); recovery tokens are
   single-use, expire in one hour and are only delivered by SMTP email.
 - Authorization is per owner on every brand, channel, rule, FAQ and
   conversation route. Rate limits guard auth, checkout, simulation and reply.
+- Exports (CSV and account backup) never include passwords, sessions, tokens, app secrets or verify tokens.
+- `scripts/seed-demo.mjs` refuses to run with `NODE_ENV=production`.
 - No scraping and no automation outside the official Instagram, Messenger
   and WhatsApp Cloud APIs.
 

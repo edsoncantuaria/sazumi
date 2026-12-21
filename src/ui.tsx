@@ -1,5 +1,8 @@
-import { For, Show, createEffect, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
-import { createMorph, type Morph } from "morphicons/dom";
+import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import {
+  Bot, Camera, ChevronDown, CircleCheck, Clock, Ellipsis, Image as ImageIcon, MessageCircle, Pause,
+  Phone, UserRound, X,
+} from "lucide-solid";
 
 function useDismiss(ref: () => HTMLElement | undefined, open: () => boolean, close: () => void): void {
   onMount(() => {
@@ -17,42 +20,22 @@ function useDismiss(ref: () => HTMLElement | undefined, open: () => boolean, clo
   });
 }
 
-/** Chevron de estado (fechado/aberto) com morph de mola; respeita o reduced-motion do sistema. */
-export function StateChevron(props: { open: boolean; class?: string }): JSX.Element {
-  let path: SVGPathElement | undefined;
-  let morph: Morph | undefined;
-  onMount(() => {
-    if (path) {
-      morph = createMorph(path, props.open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6", {
-        reducedMotion: "user",
-        strokeWidth: 2,
-      });
-    }
-  });
-  createEffect(
-    on(
-      () => props.open,
-      (open) => morph?.morphTo(open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"),
-      { defer: true },
-    ),
-  );
-  onCleanup(() => morph?.destroy());
+/** Chevron de estado: o giro é só transform, desligado em reduced-motion pelo CSS. */
+export function Chevron(props: { open: boolean; class?: string }): JSX.Element {
   return (
-    <svg class={props.class} width="14" height="14" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-      style="display:block;flex:none" aria-hidden="true">
-      <path ref={path} d="M6 9l6 6 6-6" />
-    </svg>
+    <span class={`chev-wrap${props.open ? " is-open" : ""} ${props.class ?? ""}`} aria-hidden="true">
+      <ChevronDown size={14} />
+    </span>
   );
 }
 
-export function Info(props: { text: string }): JSX.Element {
+export function Info(props: { text: string; label: string }): JSX.Element {
   const [open, setOpen] = createSignal(false);
   let root: HTMLSpanElement | undefined;
   useDismiss(() => root, open, () => setOpen(false));
   return (
     <span ref={root} class="info-wrap">
-      <button type="button" class="info-btn" aria-label="Info" aria-expanded={open()}
+      <button type="button" class="info-btn" aria-label={props.label} aria-expanded={open()}
         onClick={() => setOpen(!open())}>i</button>
       <Show when={open()}><span class="info-pop" role="note">{props.text}</span></Show>
     </span>
@@ -71,9 +54,9 @@ export function Select(props: {
     <span ref={root} class="select-wrap">
       <Show when={props.label}><span class="field-label">{props.label}</span></Show>
       <button type="button" class="select-btn" aria-haspopup="listbox" aria-expanded={open()}
-        aria-label={props.ariaLabel ? `${props.ariaLabel}: ${current()}` : undefined}
+        aria-label={props.ariaLabel ? `${props.ariaLabel}: ${current()}` : props.label ? `${props.label}: ${current()}` : undefined}
         onClick={() => setOpen(!open())}>
-        <span>{current()}</span><StateChevron open={open()} class="chev" />
+        <span>{current()}</span><Chevron open={open()} />
       </button>
       <Show when={open()}>
         <span class="select-menu" role="listbox" aria-label={props.ariaLabel ?? props.label}>
@@ -97,8 +80,8 @@ export function ActionMenu(props: { label: string; items: MenuItem[] }): JSX.Ele
   useDismiss(() => root, open, () => setOpen(false));
   return (
     <span ref={root} class="menu-wrap">
-      <button type="button" class="btn btn-soft menu-trigger" aria-haspopup="menu" aria-expanded={open()}
-        aria-label={props.label} onClick={() => setOpen(!open())}>⋯</button>
+      <button type="button" class="btn btn-quiet menu-trigger" aria-haspopup="menu" aria-expanded={open()}
+        aria-label={props.label} onClick={() => setOpen(!open())}><Ellipsis size={16} /></button>
       <Show when={open()}>
         <div class="menu-pop" role="menu" aria-label={props.label}>
           <For each={props.items}>{(item) => (
@@ -122,27 +105,60 @@ export function Popover(props: {
   return (
     <span ref={root} class="pop-wrap">
       {props.trigger}
-      <Show when={props.open}>
-        <div class="pop-panel" role="dialog">
-          {props.children}
-        </div>
-      </Show>
+      <Show when={props.open}><div class="pop-panel" role="dialog">{props.children}</div></Show>
     </span>
   );
 }
 
+/** Modal do sistema: foco entra no primeiro campo, Esc fecha, foco volta a quem abriu. */
 export function Modal(props: {
-  title: string; onClose: () => void; children: JSX.Element;
+  title: string; closeLabel: string; onClose: () => void; children: JSX.Element; alert?: boolean;
 }): JSX.Element {
+  let box: HTMLDivElement | undefined;
+  onMount(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const first = box?.querySelector<HTMLElement>("input, textarea, select, [data-autofocus], .modal-body button");
+    (first ?? box)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") props.onClose();
+      if (e.key === "Tab" && box) {
+        const items = [...box.querySelectorAll<HTMLElement>("button, input, textarea, [href]")]
+          .filter((el) => !el.hasAttribute("disabled"));
+        const firstEl = items[0];
+        const lastEl = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl?.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl?.focus(); }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    onCleanup(() => { document.removeEventListener("keydown", onKey); opener?.focus?.(); });
+  });
   return (
-    <div class="modal-back" role="presentation" onClick={props.onClose}>
-      <div class="modal" role="dialog" aria-modal="true" aria-label={props.title}
-        onClick={(e) => e.stopPropagation()}>
+    <div class="modal-back" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
+      <div ref={box} class="modal" tabindex="-1" role={props.alert ? "alertdialog" : "dialog"}
+        aria-modal="true" aria-label={props.title}>
         <div class="modal-head"><h2>{props.title}</h2>
-          <button type="button" class="ghost-btn" aria-label="×" onClick={props.onClose}>×</button></div>
-        {props.children}
+          <button type="button" class="btn btn-quiet" aria-label={props.closeLabel} onClick={props.onClose}>
+            <X size={16} /></button></div>
+        <div class="modal-body">{props.children}</div>
       </div>
     </div>
+  );
+}
+
+export function ConfirmDialog(props: {
+  title: string; text: string; confirm: string; cancel: string; closeLabel: string; danger?: boolean;
+  onConfirm: () => void; onClose: () => void;
+}): JSX.Element {
+  return (
+    <Modal title={props.title} closeLabel={props.closeLabel} onClose={props.onClose} alert>
+      <p>{props.text}</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-soft" data-autofocus onClick={props.onClose}>{props.cancel}</button>
+        <button type="button" class={props.danger ? "btn btn-danger" : "btn btn-primary"}
+          onClick={props.onConfirm}>{props.confirm}</button>
+      </div>
+    </Modal>
   );
 }
 
@@ -156,7 +172,7 @@ export function LogoPicker(props: {
     <div class="logo-picker">
       <span class="field-label">{props.label}</span>
       <div class="logo-row">
-        <Show when={preview() || props.currentUrl} fallback={<span class="logo-empty" aria-hidden="true">R</span>}>
+        <Show when={preview() || props.currentUrl} fallback={<span class="logo-empty" aria-hidden="true"><ImageIcon size={18} /></span>}>
           <img class="logo-img" src={preview() || props.currentUrl} alt={props.label} />
         </Show>
         <button type="button" class="btn btn-soft" onClick={() => input?.click()}>{props.choose}</button>
@@ -167,7 +183,7 @@ export function LogoPicker(props: {
           </button>
         </Show>
         <input ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp"
-          class="visually-hidden" aria-label={props.label}
+          class="visually-hidden" aria-label={props.label} tabindex="-1"
           onChange={(e) => {
             const file = e.currentTarget.files?.[0] ?? null;
             props.onFile(file);
@@ -178,6 +194,31 @@ export function LogoPicker(props: {
   );
 }
 
-export function Seal(props: { text: string; tone?: string }): JSX.Element {
-  return <span class={`seal seal-${props.tone ?? "rule"}`}>{props.text}</span>;
+/** Selo âmbar da regra: a única pontuação quente da interface. */
+export function RuleSeal(props: { text: string }): JSX.Element {
+  return <span class="rule-seal">{props.text}</span>;
+}
+
+const STATE_ICON = { waiting: Clock, bot: Bot, human: UserRound, closed: CircleCheck, paused: Pause } as const;
+/** Estado = forma + cor + rótulo (nunca só cor). */
+export function StateTag(props: { state: string; label: string }): JSX.Element {
+  const Icon = STATE_ICON[props.state as keyof typeof STATE_ICON] ?? Bot;
+  return <span class={`state-tag state-${props.state}`}><Icon size={12} />{props.label}</span>;
+}
+
+export function ChannelGlyph(props: { kind: string; size?: number }): JSX.Element {
+  const size = () => props.size ?? 14;
+  return (
+    <span class={`ch-glyph ch-${props.kind}`} aria-hidden="true">
+      {props.kind === "instagram" ? <Camera size={size()} />
+        : props.kind === "whatsapp" ? <Phone size={size()} /> : <MessageCircle size={size()} />}
+    </span>
+  );
+}
+
+const initials = (name: string): string =>
+  name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase() || "?";
+export function Avatar(props: { name: string; size?: number }): JSX.Element {
+  const px = () => `${props.size ?? 34}px`;
+  return <span class="avatar" aria-hidden="true" style={{ width: px(), height: px() }}>{initials(props.name)}</span>;
 }

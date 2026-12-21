@@ -119,6 +119,11 @@ export async function processInbound(
     customerName, customerName, intent, nowIso(), conv.id);
   conv = one<ConversationRow>("SELECT * FROM conversations WHERE id = ?", conv.id) as ConversationRow;
 
+  // Mensagem nova numa conversa concluída reabre o atendimento.
+  if (conv.state === "closed") {
+    run("UPDATE conversations SET state = 'bot' WHERE id = ?", conv.id);
+    conv = one<ConversationRow>("SELECT * FROM conversations WHERE id = ?", conv.id) as ConversationRow;
+  }
   if (conv.paused === 1 || conv.state === "human") {
     run("UPDATE conversations SET state = 'waiting' WHERE id = ?", conv.id);
     return one<ConversationRow>("SELECT * FROM conversations WHERE id = ?", conv.id) as ConversationRow;

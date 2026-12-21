@@ -1,5 +1,6 @@
 import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
-import { StateChevron } from "./ui";
+import { Check } from "lucide-solid";
+import { Chevron } from "./ui.js";
 import brFlag from "./assets/flags/br.svg";
 import usFlag from "./assets/flags/us.svg";
 import esFlag from "./assets/flags/es.svg";
@@ -22,7 +23,7 @@ export function LanguagePicker(props: {
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
   const current = () => LANGUAGE_OPTIONS.find((o) => o.value === props.value) ?? { value: props.value, code: "PT", name: props.value };
-  const label = () => props.label ?? (props.value === "en" ? "Language" : "Idioma");
+  const label = () => props.label ?? (props.value === "en" ? "Language" : props.value === "es" ? "Idioma" : "Idioma");
   onMount(() => {
     const onDoc = (e: MouseEvent) => {
       if (open() && root && !root.contains(e.target as Node)) setOpen(false);
@@ -43,7 +44,7 @@ export function LanguagePicker(props: {
         onClick={() => setOpen(!open())}>
         <img class="lang-flag" src={FLAGS[current().code]} alt="" width={20} height={15} />
         <span class="lang-code">{current().code}</span>
-        <StateChevron open={open()} />
+        <Chevron open={open()} />
       </button>
       <Show when={open()}>
         <ul class="lang-list" role="listbox" aria-label={label()}>
@@ -55,7 +56,7 @@ export function LanguagePicker(props: {
                 onClick={() => { props.onChange(option.value); setOpen(false); }}>
                 <img class="lang-flag" src={FLAGS[option.code]} alt="" width={20} height={15} />
                 <span class="lang-code">{option.code}</span>
-                <span class="lang-check" aria-hidden="true">{option.value === props.value ? "✓" : ""}</span>
+                <span class="lang-check" aria-hidden="true"><Show when={option.value === props.value}><Check size={13} /></Show></span>
               </button>
             </li>
           )}</For>

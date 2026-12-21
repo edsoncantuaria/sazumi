@@ -15,6 +15,7 @@ import {
 import { registerBilling } from "./billing.js";
 import { registerMetaWebhooks } from "./webhooks.js";
 import { registerInbox } from "./inbox.js";
+import { registerExports } from "./exports.js";
 import { planById } from "../shared/core.js";
 
 export const app = new Hono();
@@ -29,15 +30,16 @@ function checkPassword(password: string, stored: string): boolean {
   const expected = Buffer.from(hash, "hex");
   return candidate.length === expected.length && timingSafeEqual(candidate, expected);
 }
+const secureFlag = (): string => ((process.env.APP_URL ?? "").startsWith("https://") ? "; Secure" : "");
 function startSession(c: Context, userId: number): void {
   const token = randomBytes(32).toString("hex");
   run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
     sha(token), userId, Date.now() + 30 * 24 * 3600_000);
   c.header("Set-Cookie",
-    `${SESSION_COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}`);
+    `${SESSION_COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secureFlag()}`);
 }
 
-app.get("/api/health", (c) => c.json({ ok: true, service: "rivta" }));
+app.get("/api/health", (c) => c.json({ ok: true, service: "sazumi" }));
 app.get("/api/config", (c) => c.json({
   smtp: smtpConfigured(), ai: openRouterConfigured(), encryption: encryptionConfigured(),
   payments: paymentProviders(),
@@ -70,7 +72,7 @@ app.post("/api/auth/logout", (c) => {
   const cookie = c.req.header("cookie") ?? "";
   const match = cookie.split(";").map((p) => p.trim()).find((p) => p.startsWith(`${SESSION_COOKIE}=`));
   if (match) run("DELETE FROM sessions WHERE token_hash = ?", sha(match.slice(SESSION_COOKIE.length + 1)));
-  c.header("Set-Cookie", `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+  c.header("Set-Cookie", `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureFlag()}`);
   return c.json({ ok: true });
 });
 app.get("/api/auth/me", (c) => {
@@ -269,11 +271,13 @@ app.patch("/api/rules/:id", async (c) => {
   const body = await jsonBody(c);
   run(`UPDATE rules SET name = ?, kind = ?, trigger = ?, response = ?, action = ?,
     channel_kind = ?, priority = ?, active = ? WHERE id = ?`,
-    str(body["name"]) || rule.name, str(body["kind"]) || rule.kind, str(body["trigger"]),
-    str(body["response"]), str(body["action"]) || rule.action,
+    str(body["name"]) || rule.name, str(body["kind"]) || rule.kind,
+    body["trigger"] === undefined ? rule.trigger : str(body["trigger"]),
+    body["response"] === undefined ? rule.response : str(body["response"]),
+    str(body["action"]) || rule.action,
     str(body["channelKind"]) || rule.channel_kind,
     Math.min(99, Math.max(1, Number(body["priority"] ?? rule.priority) || rule.priority)),
-    body["active"] === false ? 0 : 1, rule.id);
+    body["active"] === undefined ? rule.active : body["active"] === false ? 0 : 1, rule.id);
   return c.json({ ok: true });
 });
 app.delete("/api/rules/:id", (c) => {
@@ -318,5 +322,6 @@ app.delete("/api/faqs/:id", (c) => {
 });
 
 registerInbox(app);
+registerExports(app);
 registerBilling(app);
 registerMetaWebhooks(app);

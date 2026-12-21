@@ -1,25 +1,45 @@
-import { For, Show, createEffect, createSignal, onMount, type JSX } from "solid-js";
-import { api, post, t, type Brand, type Locale, type ShowToast, type ToastAction, type User } from "./lib.js";
+import { For, Show, createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import {
+  BookOpen, ChartNoAxesColumn, CreditCard, Ellipsis, Inbox, ListChecks, LogOut, Palette, Radio, Search,
+} from "lucide-solid";
+import {
+  api, channelLabel, post, t, type Brand, type Locale, type Overview, type ShowToast, type ToastAction, type User,
+} from "./lib.js";
 import { Landing } from "./Landing.js";
 import { Auth } from "./Auth.js";
 import { Triage } from "./Triage.js";
 import { Base, Rules } from "./Rules.js";
-import { Billing, BrandSettings, Channels, Metrics } from "./Manage.js";
-import { LogoPicker, Select } from "./ui.js";
+import { Channels } from "./Channels.js";
+import { BrandSettings, CreateBrand } from "./BrandSettings.js";
+import { Billing } from "./Billing.js";
+import { Metrics } from "./Metrics.js";
 import { LanguagePicker } from "./LanguagePicker.js";
+import { Wordmark } from "./Mark.js";
+import { Avatar, ChannelGlyph, Chevron, Popover } from "./ui.js";
 
 type View = "landing" | "auth" | "app";
 export type Section = "triage" | "rules" | "base" | "channels" | "brand" | "metrics" | "billing";
+export interface Filters { channel: string; state: string; query: string }
+
+const SECTION_ICON = {
+  triage: Inbox, rules: ListChecks, base: BookOpen, channels: Radio,
+  brand: Palette, metrics: ChartNoAxesColumn, billing: CreditCard,
+} as const;
+const KINDS = ["instagram", "messenger", "whatsapp"] as const;
 
 export function App(): JSX.Element {
   const [locale, setLocale] = createSignal<Locale>(
-    (localStorage.getItem("rivta-locale") as Locale | null) ?? "pt-BR");
+    (localStorage.getItem("sazumi-locale") as Locale | null) ?? "pt-BR");
   const [view, setView] = createSignal<View>("landing");
   const [authMode, setAuthMode] = createSignal<"login" | "register" | "forgot" | "reset">("login");
   const [user, setUser] = createSignal<User | null>(null);
   const [brands, setBrands] = createSignal<Brand[]>([]);
   const [brandId, setBrandId] = createSignal(0);
   const [section, setSection] = createSignal<Section>("triage");
+  const [filters, setFilters] = createSignal<Filters>({ channel: "", state: "", query: "" });
+  const [overview, setOverview] = createSignal<Overview | null>(null);
+  const [accountOpen, setAccountOpen] = createSignal(false);
+  const [moreOpen, setMoreOpen] = createSignal(false);
   const [toast, setToast] = createSignal<{ msg: string; bad: boolean; action?: ToastAction } | null>(null);
   let toastTimer: number | undefined;
   const resetToken = new URLSearchParams(window.location.search).get("reset") ?? "";
@@ -36,13 +56,32 @@ export function App(): JSX.Element {
     setBrands(r.brands);
     if (r.brands[0] && !brandId()) setBrandId(r.brands[0].id);
   }
+  async function refreshOverview(): Promise<void> {
+    const b = brand();
+    if (!b) return;
+    try { setOverview(await api<Overview>(`/api/brands/${b.id}/overview`)); } catch { /* sessão caiu */ }
+  }
+  async function logout(): Promise<void> {
+    await post("/api/auth/logout", {});
+    setUser(null); setBrands([]); setBrandId(0); setOverview(null);
+    setFilters({ channel: "", state: "", query: "" }); setSection("triage"); setView("landing");
+  }
   onMount(() => {
     if (resetToken) { setAuthMode("reset"); setView("auth"); }
+    const back = new URLSearchParams(window.location.search).get("billing");
+    if (back) {
+      setSection("billing");
+      showToast(back === "ok" ? d().billingOk : d().billingCancel, back !== "ok");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
     void api<{ user: User }>("/api/auth/me")
       .then(async (r) => { setUser(r.user); await loadBrands(); setView("app"); })
       .catch(() => undefined);
+    const timer = window.setInterval(() => { if (view() === "app") void refreshOverview(); }, 15000);
+    onCleanup(() => window.clearInterval(timer));
   });
-  createEffect(() => { localStorage.setItem("rivta-locale", locale()); document.documentElement.lang = locale(); });
+  createEffect(() => { void brand()?.id; void section(); void refreshOverview(); });
+  createEffect(() => { localStorage.setItem("sazumi-locale", locale()); document.documentElement.lang = locale(); });
 
   const sections = (): { id: Section; label: string }[] => [
     { id: "triage", label: d().triage }, { id: "rules", label: d().rules },
@@ -50,6 +89,10 @@ export function App(): JSX.Element {
     { id: "brand", label: d().brand }, { id: "metrics", label: d().metrics },
     { id: "billing", label: d().billing },
   ];
+  const waitingTotal = () => (overview()?.channels ?? []).reduce((sum, c) => sum + c.waiting, 0);
+  const pickChannel = (kind: string): void => {
+    setFilters({ ...filters(), channel: kind, state: "" }); setSection("triage");
+  };
 
   return (
     <>
@@ -59,66 +102,151 @@ export function App(): JSX.Element {
           onEnter={() => { setAuthMode("login"); setView("auth"); }} />
       </Show>
       <Show when={view() === "auth"}>
-        <Auth locale={locale()} mode={authMode()} resetToken={resetToken}
+        <Auth locale={locale()} onLocale={setLocale} mode={authMode()} resetToken={resetToken}
           onMode={setAuthMode} onBack={() => setView("landing")}
           onUser={(u) => { setUser(u); void loadBrands(); setView("app"); }} />
       </Show>
       <Show when={view() === "app" && user()}>
-        <div class="shell">
-          <aside class="rail" aria-label="Rivta">
-            <span class="wordmark wordmark-dark"><span class="mark" aria-hidden="true">R</span>Rivta</span>
-            <nav class="rail-nav" aria-label="Rivta">
-              <For each={sections()}>{(s) => (
-                <button type="button" class={section() === s.id ? "rail-link active" : "rail-link"}
-                  aria-current={section() === s.id ? "page" : undefined}
-                  onClick={() => setSection(s.id)}>{s.label}</button>
-              )}</For>
-            </nav>
-            <div class="rail-foot">
-              <LanguagePicker align="start" drop="up" value={locale()}
+        <div class="app">
+          <header class="topbar">
+            <Wordmark size={26} />
+            <label class="global-search">
+              <Search size={15} aria-hidden="true" />
+              <input type="search" value={filters().query} placeholder={d().globalSearch}
+                aria-label={d().globalSearch}
+                onInput={(e) => { setFilters({ ...filters(), query: e.currentTarget.value }); setSection("triage"); }} />
+            </label>
+            <span class="topbar-end">
+              <LanguagePicker align="end" value={locale()} label={d().language}
                 onChange={(v) => setLocale(v as Locale)} />
-              <span class="rail-user">{user()?.name} · {user()?.plan}</span>
-              <button type="button" class="btn btn-soft" onClick={() => void (async () => {
-                await post("/api/auth/logout", {}); setUser(null); setView("landing");
-              })()}>{d().logout}</button>
-            </div>
-          </aside>
-          <main class="main">
-            <Show when={brands().length > 1}>
-              <Select label={d().brand} value={String(brand()?.id ?? "")}
-                onChange={(v) => setBrandId(Number(v))}
-                options={brands().map((b) => ({ value: String(b.id), label: b.name }))} />
+              <Popover open={accountOpen()} onOpenChange={setAccountOpen} trigger={
+                <button type="button" class="account-btn" aria-haspopup="menu" aria-expanded={accountOpen()}
+                  aria-label={`${d().account}: ${user()?.name ?? ""}`} onClick={() => setAccountOpen(!accountOpen())}>
+                  <Avatar name={user()?.name ?? ""} size={28} />
+                  <span class="account-name">{user()?.name}</span><Chevron open={accountOpen()} />
+                </button>
+              }>
+                <div class="account-pop">
+                  <p class="account-line"><strong>{user()?.name}</strong>
+                    <span class="muted mono">{user()?.email}</span>
+                    <span class="plan-tag">{user()?.plan}</span></p>
+                  <button type="button" class="menu-item" onClick={() => void logout()}>
+                    <LogOut size={14} /> {d().logout}</button>
+                </div>
+              </Popover>
+            </span>
+          </header>
+          <div class="body">
+            <aside class="side">
+              <nav class="channel-col" aria-label={d().channelsHeading}>
+                <h2 class="side-title">{d().channelsHeading}</h2>
+                <button type="button" class={section() === "triage" && !filters().channel ? "ch-row active" : "ch-row"}
+                  aria-pressed={section() === "triage" && !filters().channel} onClick={() => pickChannel("")}>
+                  <span class="ch-name">{d().allChannelsShort}</span>
+                  <Show when={waitingTotal() > 0}><span class="count num" title={d().waitingCount}>{waitingTotal()}</span></Show>
+                </button>
+                <For each={KINDS}>{(kind) => {
+                  const info = () => overview()?.channels.find((c) => c.kind === kind);
+                  const active = () => section() === "triage" && filters().channel === kind;
+                  return (
+                    <>
+                      <button type="button" class={active() ? "ch-row active" : "ch-row"}
+                        aria-pressed={active()} aria-label={`${channelLabel(kind)} · ${info()?.connected ? d().channelOn : d().channelOff}${info()?.waiting ? ` · ${info()?.waiting} ${d().waitingCount}` : ""}`}
+                        onClick={() => pickChannel(active() ? "" : kind)}>
+                        <ChannelGlyph kind={kind} />
+                        <span class="ch-name">{channelLabel(kind)}
+                          <span class={info()?.connected ? "ch-status on" : "ch-status"}>
+                            <i aria-hidden="true" />{info()?.connected ? d().channelOn : d().channelOff}</span></span>
+                        <Show when={(info()?.waiting ?? 0) > 0}><span class="count num">{info()?.waiting}</span></Show>
+                      </button>
+                      <Show when={active()}>
+                        <div class="flyout" role="group" aria-label={d().stateFilter}>
+                          <For each={[
+                            { id: "", label: d().allStates, n: (info()?.waiting ?? 0) + (info()?.bot ?? 0) + (info()?.human ?? 0) + (info()?.closed ?? 0) },
+                            { id: "waiting", label: d().waiting, n: info()?.waiting ?? 0 },
+                            { id: "bot", label: d().bot, n: info()?.bot ?? 0 },
+                            { id: "human", label: d().human, n: info()?.human ?? 0 },
+                            { id: "closed", label: d().closed, n: info()?.closed ?? 0 },
+                          ]}>{(opt) => (
+                            <button type="button" class={filters().state === opt.id ? "fly-row active" : "fly-row"}
+                              aria-pressed={filters().state === opt.id}
+                              onClick={() => setFilters({ ...filters(), state: opt.id })}>
+                              <span>{opt.label}</span><span class="num">{opt.n}</span>
+                            </button>
+                          )}</For>
+                        </div>
+                      </Show>
+                    </>
+                  );
+                }}</For>
+              </nav>
+              <nav class="dest-col" aria-label={d().destinations}>
+                <h2 class="side-title">{d().destinations}</h2>
+                <For each={sections()}>{(s) => {
+                  const Icon = SECTION_ICON[s.id];
+                  return (
+                    <button type="button" class={section() === s.id ? "dest active" : "dest"}
+                      aria-current={section() === s.id ? "page" : undefined}
+                      onClick={() => setSection(s.id)}><Icon size={16} />{s.label}</button>
+                  );
+                }}</For>
+              </nav>
+            </aside>
+            <main class="main" id="main">
+              <Show when={brand()} fallback={
+                <CreateBrand locale={locale()} toast={showToast}
+                  onCreated={(b) => { setBrands([b]); setBrandId(b.id); }} />
+              }>
+                {(b) => (
+                  <>
+                    <Show when={section() === "triage"}>
+                      <Triage locale={locale()} brand={b()} toast={showToast} onNavigate={setSection}
+                        overview={overview()} filters={filters()} onFilters={setFilters} onChanged={() => void refreshOverview()} />
+                    </Show>
+                    <Show when={section() === "rules"}>
+                      <Rules locale={locale()} brand={b()} toast={showToast} onChanged={() => void refreshOverview()} /></Show>
+                    <Show when={section() === "base"}>
+                      <Base locale={locale()} brand={b()} toast={showToast} onChanged={() => void refreshOverview()} /></Show>
+                    <Show when={section() === "channels"}>
+                      <Channels locale={locale()} brand={b()} toast={showToast} onChanged={() => void refreshOverview()} /></Show>
+                    <Show when={section() === "brand"}>
+                      <BrandSettings locale={locale()} brand={b()} toast={showToast}
+                        onSaved={(saved) => setBrands(brands().map((x) => x.id === saved.id ? saved : x))} />
+                    </Show>
+                    <Show when={section() === "metrics"}><Metrics locale={locale()} brand={b()} /></Show>
+                    <Show when={section() === "billing" && user()}>
+                      {(u) => <Billing locale={locale()} user={u()} toast={showToast}
+                        onPlan={(plan) => setUser({ ...u(), plan })} />}
+                    </Show>
+                  </>
+                )}
+              </Show>
+            </main>
+          </div>
+          <nav class="bottom-bar" aria-label={d().navMain}>
+            <For each={sections().slice(0, 4)}>{(s) => {
+              const Icon = SECTION_ICON[s.id];
+              return (
+                <button type="button" class={section() === s.id ? "bottom-link active" : "bottom-link"}
+                  aria-current={section() === s.id ? "page" : undefined}
+                  onClick={() => { setMoreOpen(false); setSection(s.id); }}>
+                  <Icon size={20} /><span>{s.label}</span>
+                  <Show when={s.id === "triage" && waitingTotal() > 0}><i class="bottom-dot" aria-hidden="true" /></Show>
+                </button>
+              );
+            }}</For>
+            <button type="button" class={moreOpen() ? "bottom-link active" : "bottom-link"}
+              aria-haspopup="menu" aria-expanded={moreOpen()} onClick={() => setMoreOpen(!moreOpen())}>
+              <Ellipsis size={20} /><span>{d().more}</span></button>
+            <Show when={moreOpen()}>
+              <div class="more-sheet" role="menu" aria-label={d().more}>
+                <For each={sections().slice(4)}>{(s) => (
+                  <button type="button" role="menuitem" class="menu-item"
+                    onClick={() => { setMoreOpen(false); setSection(s.id); }}>{s.label}</button>
+                )}</For>
+                <button type="button" role="menuitem" class="menu-item" onClick={() => void logout()}>{d().logout}</button>
+              </div>
             </Show>
-            <Show when={brand()} fallback={
-              <CreateBrand locale={locale()} toast={showToast}
-                onCreated={(b) => { setBrands([b]); setBrandId(b.id); }} />
-            }>
-              {(b) => (
-                <>
-                  <Show when={section() === "triage"}>
-                    <Triage locale={locale()} brand={b()} toast={showToast} onNavigate={setSection} />
-                  </Show>
-                  <Show when={section() === "rules"}><Rules locale={locale()} brand={b()} toast={showToast} /></Show>
-                  <Show when={section() === "base"}><Base locale={locale()} brand={b()} toast={showToast} /></Show>
-                  <Show when={section() === "channels"}><Channels locale={locale()} brand={b()} toast={showToast} /></Show>
-                  <Show when={section() === "brand"}>
-                    <BrandSettings locale={locale()} brand={b()} toast={showToast}
-                      onSaved={(saved) => setBrands(brands().map((x) => x.id === saved.id ? saved : x))} />
-                  </Show>
-                  <Show when={section() === "metrics"}><Metrics locale={locale()} brand={b()} /></Show>
-                  <Show when={section() === "billing" && user()}>
-                    {(u) => <Billing locale={locale()} user={u()} toast={showToast} />}
-                  </Show>
-                </>
-              )}
-            </Show>
-          </main>
-          <nav class="bottom-bar" aria-label="Rivta">
-            <For each={sections().slice(0, 5)}>{(s) => (
-              <button type="button" class={section() === s.id ? "bottom-link active" : "bottom-link"}
-                aria-current={section() === s.id ? "page" : undefined}
-                onClick={() => setSection(s.id)}>{s.label}</button>
-            )}</For>
           </nav>
         </div>
       </Show>
@@ -137,45 +265,5 @@ export function App(): JSX.Element {
         )}
       </Show>
     </>
-  );
-}
-
-function CreateBrand(props: {
-  locale: Locale; toast: ShowToast; onCreated: (b: Brand) => void;
-}): JSX.Element {
-  const d = () => t(props.locale);
-  const [name, setName] = createSignal("");
-  const [logo, setLogo] = createSignal<File | null>(null);
-  return (
-    <section class="panel-section create-brand">
-      <h1>{d().createBrand}</h1>
-      <p class="muted">A marca é quem responde: logo, horário, menu e ausência vivem nela.</p>
-      <form class="form-grid" onSubmit={(e) => {
-        e.preventDefault();
-        void (async () => {
-          const form = new FormData();
-          form.set("name", name());
-          form.set("locale", props.locale);
-          form.set("menuMessage", "Oi, {{nome}}! Digite 1 para preços, 2 para horários ou 3 para falar com uma pessoa.");
-          form.set("awayMessage", "Oi, {{nome}}! Fora do horário de atendimento da {{marca}}. Deixe sua mensagem para retorno no próximo horário.");
-          if (logo()) form.set("logo", logo() as File);
-          try {
-            const r = await api<{ brand: Brand }>("/api/brands", { method: "POST", body: form });
-            props.onCreated(r.brand); props.toast(d().save);
-          } catch (err) {
-            const code = err instanceof Error ? err.message : "error";
-            props.toast(d().errors[code] ?? code, true);
-          }
-        })();
-      }}>
-        <LogoPicker label={d().logo} choose={d().chooseLogo} removeLabel={d().removeLogo}
-          onFile={setLogo} onRemove={() => setLogo(null)} />
-        <label class="field"><span class="field-label">{d().brandName}</span>
-          <input value={name()} required onInput={(e) => setName(e.currentTarget.value)} /></label>
-        <div class="form-actions">
-          <button type="submit" class="btn btn-coral">{d().createBrand}</button>
-        </div>
-      </form>
-    </section>
   );
 }

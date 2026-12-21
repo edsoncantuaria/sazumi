@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 1,
   use: { baseURL: `http://127.0.0.1:${port}` },
   webServer: {
-    command: "npm run build && rm -f /tmp/rivta-e2e.db && node scripts/e2e-server.mjs",
+    command: "npm run build && rm -f /tmp/sazumi-e2e.db && node scripts/e2e-server.mjs",
     url: `http://127.0.0.1:${port}/api/health`,
     timeout: 180_000,
     reuseExistingServer: false,

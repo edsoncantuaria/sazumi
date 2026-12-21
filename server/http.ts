@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { createHash } from "node:crypto";
 import { one, type BrandRow, type UserRow } from "./db.js";
 
-export const SESSION_COOKIE = "rivta_session";
+export const SESSION_COOKIE = "sazumi_session";
 export const sha = (v: string): string => createHash("sha256").update(v).digest("hex");
 export type ErrStatus = 400 | 401 | 403 | 404 | 409 | 429 | 502 | 503;
 export const err = (c: Context, code: string, status: ErrStatus) => c.json({ error: code }, status);

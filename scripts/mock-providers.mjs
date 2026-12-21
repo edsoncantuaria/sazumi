@@ -35,10 +35,10 @@ export function startMockProviders(port) {
         });
       }
       if (url === "/stripe/v1/checkout/sessions") {
-        return send(200, { id: "cs_test_rivta", url: `http://127.0.0.1:${port}/checkout/stripe` });
+        return send(200, { id: "cs_test_sazumi", url: `http://127.0.0.1:${port}/checkout/stripe` });
       }
       if (url === "/mp/checkout/preferences") {
-        return send(200, { id: "pref_rivta", init_point: `http://127.0.0.1:${port}/checkout/mp` });
+        return send(200, { id: "pref_sazumi", init_point: `http://127.0.0.1:${port}/checkout/mp` });
       }
       if (url.startsWith("/mp/v1/payments/")) return send(200, mpPayment);
       if (url.startsWith("/checkout/")) {

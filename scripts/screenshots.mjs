@@ -6,11 +6,11 @@ import { chromium } from "@playwright/test";
 
 const port = 8897;
 const mockPort = 8898;
-rmSync("/tmp/rivta-shots.db", { force: true });
+rmSync("/tmp/sazumi-shots.db", { force: true });
 const server = spawn("node", ["scripts/e2e-server.mjs"], {
   env: {
     ...process.env, PORT: String(port), MOCK_PORT: String(mockPort),
-    RIVTA_DB: "/tmp/rivta-shots.db",
+    SAZUMI_DB: "/tmp/sazumi-shots.db",
   },
   stdio: "inherit",
 });
@@ -41,11 +41,19 @@ try {
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForTimeout(700);
     await page.screenshot({ path: `capturas/landing-${width}.png` });
-    if (width === 1440) await page.screenshot({ path: "docs/assets/landing.png" });
+    if (width === 1440) {
+      await page.screenshot({ path: "docs/assets/landing.png" });
+      for (let y = 0; y < 5200; y += 500) { await page.mouse.wheel(0, 500); await page.waitForTimeout(120); }
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: "docs/assets/landing-full.png", fullPage: true });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(300);
+    }
+    if (width === 390) await page.screenshot({ path: "docs/assets/landing-mobile.png" });
     await page.getByRole("button", { name: "Entrar" }).first().click();
-    await page.getByLabel("E-mail").fill("demo@rivta.example");
-    await page.getByLabel("Senha").fill("demo-rivta-123");
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByLabel("E-mail").fill("demo@sazumi.example");
+    await page.getByLabel("Senha").fill("demo-sazumi-123");
+    await page.getByRole("button", { name: "Entrar" }).last().click();
     await page.waitForTimeout(1100);
     await page.screenshot({ path: `capturas/triagem-${width}.png` });
     if (width === 1440) await page.screenshot({ path: "docs/assets/triagem.png" });
@@ -53,7 +61,7 @@ try {
     if (width === 1440 || width === 390) {
       const rulesBtn = width === 390
         ? page.locator(".bottom-bar").getByRole("button", { name: "Regras" })
-        : page.locator(".rail-nav").getByRole("button", { name: "Regras" });
+        : page.getByRole("navigation", { name: "Painel" }).getByRole("button", { name: "Regras" });
       await rulesBtn.click();
       await page.waitForTimeout(700);
       await page.screenshot({ path: `capturas/regras-${width}.png` });

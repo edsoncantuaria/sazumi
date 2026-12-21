@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
-const dbPath = process.env.RIVTA_DB ?? "data/rivta.db";
+const dbPath = process.env.SAZUMI_DB ?? "data/sazumi.db";
 if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
 
 export const db = new DatabaseSync(dbPath);

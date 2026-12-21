@@ -10,7 +10,7 @@ const app = spawn("node", ["--import", "tsx", "server/index.ts"], {
   env: {
     ...process.env,
     PORT: String(port),
-    RIVTA_DB: process.env.RIVTA_DB ?? "/tmp/rivta-e2e.db",
+    SAZUMI_DB: process.env.SAZUMI_DB ?? "/tmp/sazumi-e2e.db",
     APP_URL: `http://127.0.0.1:${port}`,
     APP_ENCRYPTION_KEY: "e2e-encryption-key-with-at-least-32-chars",
     META_GRAPH_BASE: `http://127.0.0.1:${mockPort}/graph`,

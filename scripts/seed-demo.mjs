@@ -1,10 +1,14 @@
-// Seeds a labelled demo account through the real API + signed webhooks,
+// Seeds a labelled demo account (recusado em produção) through the real API + signed webhooks,
 // for screenshots. Provider doubles must be running (see e2e-server.mjs).
 import { createHmac } from "node:crypto";
 
+if (process.env.NODE_ENV === "production") {
+  process.stderr.write("seed-demo recusado em produção (NODE_ENV=production).\n");
+  process.exit(1);
+}
 const base = process.env.APP_URL ?? "http://127.0.0.1:8895";
-const email = "demo@rivta.example";
-const password = "demo-rivta-123";
+const email = "demo@sazumi.example";
+const password = "demo-sazumi-123";
 let cookie = "";
 
 async function call(path, init = {}) {
@@ -29,7 +33,7 @@ const { brands } = await call("/api/brands");
 let brand = brands[0];
 if (!brand) {
   const form = new FormData();
-  form.set("name", "Padaria Trilha (demo)");
+  form.set("name", "Padaria Alvorada (demo)");
   form.set("description", "Pães de fermentação lenta, encomendas pelo direct.");
   form.set("menuMessage", "Oi, {{nome}}! Digite 1 para preços, 2 para horários ou 3 para falar com uma pessoa.");
   form.set("awayMessage", "Oi, {{nome}}! Agora estamos fora do horário da {{marca}}. Deixe sua mensagem que respondo no próximo horário.");
@@ -64,16 +68,16 @@ if (!brand) {
   });
   if (!hook.ok) throw new Error(`stripe webhook: ${hook.status}`);
   await post(`/api/brands/${brand.id}/channels`, {
-    kind: "instagram", externalId: "ig-demo-1", displayName: "@padariatrilha",
-    token: "demo-graph-token", appSecret: "demo-app-secret", verifyToken: "rivta-demo-verify",
+    kind: "instagram", externalId: "ig-demo-1", displayName: "@padariaalvorada",
+    token: "demo-graph-token", appSecret: "demo-app-secret", verifyToken: "sazumi-demo-verify",
   });
   await post(`/api/brands/${brand.id}/channels`, {
-    kind: "whatsapp", externalId: "wa-demo-1", displayName: "Padaria Trilha WA",
-    token: "demo-wa-token", appSecret: "demo-app-secret", verifyToken: "rivta-demo-verify",
+    kind: "whatsapp", externalId: "wa-demo-1", displayName: "Padaria Alvorada WA",
+    token: "demo-wa-token", appSecret: "demo-app-secret", verifyToken: "sazumi-demo-verify",
   });
   await post(`/api/brands/${brand.id}/channels`, {
-    kind: "messenger", externalId: "ms-demo-1", displayName: "Padaria Trilha",
-    token: "demo-ms-token", appSecret: "demo-app-secret", verifyToken: "rivta-demo-verify",
+    kind: "messenger", externalId: "ms-demo-1", displayName: "Padaria Alvorada",
+    token: "demo-ms-token", appSecret: "demo-app-secret", verifyToken: "sazumi-demo-verify",
   });
 }
 

@@ -94,7 +94,7 @@ export function registerInbox(app: Hono): void {
     if (!conv) return err(c, "not-found", 404);
     const body = await jsonBody(c);
     const state = str(body["state"]);
-    if (state && !["bot", "human", "waiting"].includes(state)) return err(c, "invalid-fields", 400);
+    if (state && !["bot", "human", "waiting", "closed"].includes(state)) return err(c, "invalid-fields", 400);
     run("UPDATE conversations SET state = ?, paused = ?, labels = ? WHERE id = ?",
       state || conv.state,
       body["paused"] === undefined ? conv.paused : body["paused"] ? 1 : 0,
@@ -139,8 +139,44 @@ export function registerInbox(app: Hono): void {
     if (!text) return err(c, "invalid-fields", 400);
     const kind = (["instagram", "messenger", "whatsapp"].includes(str(body["channelKind"]))
       ? str(body["channelKind"]) : "instagram") as ChannelKind;
-    const decision = await decide(brand, kind, str(body["customerName"]) || "Cliente", text);
+    // Relógio do teste: "YYYY-MM-DDTHH:MM" lido no fuso do servidor, o mesmo usado nas DMs reais.
+    const clock = str(body["at"]);
+    const at = clock ? new Date(clock) : new Date();
+    if (Number.isNaN(at.getTime())) return err(c, "invalid-fields", 400);
+    const decision = await decide(brand, kind, str(body["customerName"]) || "Cliente", text, at);
     return c.json({ simulation: true, sent: false, ...decision });
+  });
+
+  app.get("/api/brands/:id/overview", (c) => {
+    const user = requireUser(c);
+    if (!user) return err(c, "unauthorized", 401);
+    const brand = ownBrand(user, Number(c.req.param("id")));
+    if (!brand) return err(c, "not-found", 404);
+    const rows = all<{ kind: string; connected: number; waiting: number; bot: number; human: number; closed: number }>(
+      `SELECT ch.kind AS kind,
+        MAX(CASE WHEN ch.token_enc IS NOT NULL THEN 1 ELSE 0 END) AS connected,
+        COALESCE(SUM(CASE WHEN cv.state = 'waiting' THEN 1 ELSE 0 END), 0) AS waiting,
+        COALESCE(SUM(CASE WHEN cv.state = 'bot' THEN 1 ELSE 0 END), 0) AS bot,
+        COALESCE(SUM(CASE WHEN cv.state = 'human' THEN 1 ELSE 0 END), 0) AS human,
+        COALESCE(SUM(CASE WHEN cv.state = 'closed' THEN 1 ELSE 0 END), 0) AS closed
+       FROM channels ch LEFT JOIN conversations cv ON cv.channel_id = ch.id
+       WHERE ch.brand_id = ? GROUP BY ch.kind`, brand.id);
+    const count = (table: string): number =>
+      one<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE brand_id = ?`, brand.id)?.n ?? 0;
+    const connected = one<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM channels WHERE brand_id = ? AND token_enc IS NOT NULL", brand.id)?.n ?? 0;
+    return c.json({
+      channels: ["instagram", "messenger", "whatsapp"].map((kind) => {
+        const row = rows.find((r) => r.kind === kind);
+        return {
+          kind, connected: row?.connected === 1, waiting: row?.waiting ?? 0, bot: row?.bot ?? 0,
+          human: row?.human ?? 0, closed: row?.closed ?? 0,
+        };
+      }),
+      counts: {
+        channels: connected, rules: count("rules"), faqs: count("faqs"), conversations: count("conversations"),
+      },
+    });
   });
 
   app.get("/api/brands/:id/metrics", (c) => {

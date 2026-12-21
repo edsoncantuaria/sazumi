@@ -1,88 +1,81 @@
-# Rivta
+# Sazumi
 
 Instagram, Messenger and WhatsApp DMs answered without losing control:
-official APIs only, custom rules, and a triage desk where every conversation
-carries the stamp of the rule that replied.
+official APIs only, rules written once, and a triage desk where every
+conversation shows the rule that replied — or waits for a person.
 
-![Rivta landing](docs/assets/landing.png)
-![Rivta triage desk](docs/assets/triagem.png)
+![Sazumi landing](docs/assets/landing.png)
+![Sazumi triage](docs/assets/triagem.png)
 
 ## What it does
 
-- **Channels (official only):** Instagram and Messenger through the Meta
-  Graph API, WhatsApp through the WhatsApp Cloud API. Webhooks are verified
-  with `X-Hub-Signature-256` and a verify token; channel tokens and app
-  secrets are AES-256-GCM encrypted at rest. No scraping, no personal-account
-  automation. Without a token the channel is disconnected and nothing is
-  sent or faked.
-- **Rules:** keyword, intent (question/order/complaint/spam/human), menu
-  options, business hours, away message, template variables
-  (`{{nome}}`, `{{marca}}`, `{{canal}}`), human handoff and per-conversation
-  pause. Rules are tested against a typed message in a labelled simulation that
-  never sends.
-- **AI bound to the base:** with `OPENROUTER_API_KEY`, replies come only from
-  the brand's registered FAQ. No base answer means escalation to a person —
-  price and policy are never invented. Draft approval is configurable.
-- **Triage desk:** conversations per channel trail, state
-  (automation/waiting/human), rule stamp, labels, search, manual replies
-  through the official API, and real metrics from the database (volume,
-  response time, automation vs human).
-- **Accounts & brand:** sign-up/login/logout with HttpOnly sessions and
-  scrypt, SMTP password recovery with a clear error when SMTP is missing,
-  brand logo upload with magic-byte validation, preview/replace/remove.
-- **Billing:** Mercado Pago or Stripe subscription, 1–12 installments and
-  partial payment (part now, rest later), signed webhooks, receipts and
-  history. No provider configured means a clear error, never a fake checkout.
-- **Languages:** pt-BR, English and Spanish, impersonal copy, own
-  modal/toast/select/file components (no native browser UI).
+- **Official channels only.** Instagram and Messenger through the Meta Graph
+  API, WhatsApp through the WhatsApp Cloud API. Webhooks need a valid
+  `X-Hub-Signature-256` plus a verify token; channel tokens and app secrets are
+  AES-256-GCM encrypted at rest and never returned. No token means the channel
+  is disconnected and nothing is sent or faked.
+- **Rules.** Keyword, intent, menu, business hours, away message, variables
+  (`{{nome}}`, `{{marca}}`, `{{canal}}`), hand-off to a person, pause/resume per
+  rule and per conversation. A labelled simulation (with a test clock for
+  hours) decides without ever sending.
+- **AI bound to the base.** With `OPENROUTER_API_KEY`, replies come only from the
+  brand's FAQ; no answer calls a person; draft approval is configurable.
+- **Triage by channel.** Left column with Instagram / Messenger / WhatsApp,
+  connection status and real waiting counts; take over, reply through the
+  official API, pause automation, finish and reopen, labels, "why this reply?"
+  context, real metrics.
+- **Account.** Sign-up, login, logout (HttpOnly scrypt sessions), SMTP recovery
+  with a clear error when SMTP is missing, brand logo with magic-byte checks.
+- **Billing.** Mercado Pago or Stripe, 1–12 installments, partial payment,
+  signed webhooks, receipts, history, cancel an open charge without touching
+  confirmed payments. No provider means a clear error, never a fake checkout.
+- **Export.** CSV (conversations, messages, rules, base, charges) and an account
+  backup JSON — never passwords, sessions, tokens or secrets.
+- **Languages.** pt-BR, English, Spanish (flag picker), no native browser UI.
 
 ![Rules](docs/assets/regras.png)
 ![Mobile](docs/assets/mobile.png)
 
 ## Stack
 
-SolidJS + Vite + TypeScript, Hono on Node 24, `node:sqlite`, Work Sans.
-Identity: deep navy field (#0E1E4A) with contained coral, dense neutral app,
-channel trails that become the mobile bottom bar, rotated rule seals.
+SolidJS + Vite + TypeScript, Hono on Node 24, `node:sqlite`. Funnel Display,
+Funnel Sans and Spline Sans Mono bundled with Fontsource (OFL); icons from
+`lucide-solid` (ISC). No CDN.
 
 ## Run it
 
 ```bash
 npm ci
-cp .env.example .env   # fill APP_ENCRYPTION_KEY (32+ chars) and providers
+cp .env.example .env   # set APP_ENCRYPTION_KEY (32+ chars), APP_URL, providers
 npm run build
 npm start              # http://localhost:8787
 ```
 
-Development: `npm run dev` (Vite) plus `npm start` for the API.
+Production: set `NODE_ENV=production`, an https `APP_URL` (session cookie gets
+`Secure`), a persistent `SAZUMI_DB`, and provider keys only through the
+environment. `scripts/seed-demo.mjs` refuses to run in production.
 
-## Configure the channels
+## Connect the channels
 
-1. Create a Meta app with Instagram/Messenger and/or WhatsApp Cloud products.
-2. In Rivta, connect each channel with its account/phone-number ID, official
-   token and app secret. Rivta shows the webhook path and verify token.
+1. Create a Meta app with Instagram/Messenger and/or WhatsApp Cloud.
+2. In Sazumi → Channels, add the account / phone-number ID, official token and
+   app secret. The screen shows the webhook path and verify token.
 3. Point the Meta webhook to `https://your-host/api/webhooks/meta`
-   (WhatsApp: `/api/webhooks/whatsapp`) with that verify token.
-4. Sending uses `POST /me/messages` (Instagram/Messenger) and
-   `POST /{phone-number-id}/messages` (WhatsApp) on the Graph API.
+   (WhatsApp: `/api/webhooks/whatsapp`).
 
-Optional env: `OPENROUTER_API_KEY`/`OPENROUTER_MODEL`, `SMTP_*` for recovery
-email, `STRIPE_*` or `MERCADO_PAGO_*` for billing. See `.env.example`.
-
-## Verify
+## How to test
 
 ```bash
 npm run check      # typecheck + lint
-npm test           # unit + API tests with provider doubles, no network
-npm run test:e2e   # full flow in Chromium with doubles
+npm test           # 38 tests (rules, API, integration journey), no network
+npm run test:e2e   # 4 Chromium flows with provider doubles (npx playwright install chromium)
 npm run screenshots
 ```
 
 ## Docs
 
-- [Decisions](docs/decisions.md) · [Security](SECURITY.md) ·
-  [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
-- Português: [README.pt-BR.md](README.pt-BR.md) · Español:
-  [README.es.md](README.es.md)
+[Decisions](docs/decisions.md) · [Security](SECURITY.md) ·
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) ·
+[Português](README.pt-BR.md) · [Español](README.es.md)
 
 MIT © Edson Cantuaria A. Neto

@@ -19,7 +19,7 @@ function providerConfigured(provider: Provider): boolean {
 
 function applySubscriptionPayment(subscriptionId: number, amountCents: number, provider: string): void {
   const sub = one<SubscriptionRow>("SELECT * FROM subscriptions WHERE id = ?", subscriptionId);
-  if (!sub || sub.status === "paid") return;
+  if (!sub || sub.status === "paid" || sub.status === "canceled") return;
   const paid = Math.min(sub.total_cents, sub.paid_cents + amountCents);
   const status = paid >= sub.total_cents ? "paid" : "partial";
   run("UPDATE subscriptions SET paid_cents = ?, status = ? WHERE id = ?", paid, status, sub.id);
@@ -93,7 +93,7 @@ export function registerBilling(app: Hono): void {
       user.id, sub.id, amountCents, provider, nowIso());
     try {
       const input = {
-        title: `Rivta ${plan.id}`, amountCents, installments,
+        title: `Sazumi ${plan.id}`, amountCents, installments,
         email: user.email, reference: `sub:${sub.id}`,
       };
       const result = provider === "stripe"
@@ -104,6 +104,38 @@ export function registerBilling(app: Hono): void {
       run("UPDATE payments SET status = 'failed' WHERE id = ?", paymentId);
       return err(c, "provider-error", 502);
     }
+  });
+
+  // Cancela só a cobrança aberta (pendente/parcial): pagamentos já confirmados continuam no histórico.
+  app.post("/api/billing/subscriptions/:id/cancel", (c: Context) => {
+    const user = requireUser(c);
+    if (!user) return err(c, "unauthorized", 401);
+    const sub = one<SubscriptionRow>("SELECT * FROM subscriptions WHERE id = ? AND user_id = ?",
+      Number(c.req.param("id")), user.id);
+    if (!sub) return err(c, "not-found", 404);
+    if (sub.status !== "pending" && sub.status !== "partial") return err(c, "invalid-fields", 400);
+    run("UPDATE subscriptions SET status = 'canceled' WHERE id = ?", sub.id);
+    run("UPDATE payments SET status = 'canceled' WHERE subscription_id = ? AND status = 'pending'", sub.id);
+    return c.json({ ok: true });
+  });
+
+  app.get("/api/billing/payments/:id/receipt", (c: Context) => {
+    const user = requireUser(c);
+    if (!user) return err(c, "unauthorized", 401);
+    const pay = one<PaymentRow>("SELECT * FROM payments WHERE id = ? AND user_id = ?",
+      Number(c.req.param("id")), user.id);
+    if (!pay) return err(c, "not-found", 404);
+    if (pay.status !== "paid") return err(c, "invalid-fields", 400);
+    const sub = pay.subscription_id
+      ? one<SubscriptionRow>("SELECT * FROM subscriptions WHERE id = ?", pay.subscription_id) : undefined;
+    return c.json({
+      receipt: {
+        number: `SZ-${String(pay.id).padStart(6, "0")}`, payer: user.name, email: user.email,
+        plan: sub?.plan ?? "", provider: pay.provider, amountCents: pay.amount_cents,
+        installments: sub?.installments ?? 1, paidAt: pay.paid_at, providerRef: pay.provider_ref,
+        subscriptionTotalCents: sub?.total_cents ?? pay.amount_cents, subscriptionPaidCents: sub?.paid_cents ?? pay.amount_cents,
+      },
+    });
   });
 
   app.post("/api/webhooks/stripe", async (c: Context) => {

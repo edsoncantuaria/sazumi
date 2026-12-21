@@ -53,7 +53,7 @@ describe("conta, marca, regras e canais", () => {
       { name: "Marina", email: "marina@example.com", password: "senha-forte-1" });
     expect(reg.status).toBe(201);
     const form = new FormData();
-    form.set("name", "Padaria Trilha");
+    form.set("name", "Padaria Alvorada");
     form.set("menuMessage", "Digite 1 para preços ou 3 para uma pessoa.");
     form.set("awayMessage", "Fora do horário, {{nome}}.");
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -89,7 +89,7 @@ describe("conta, marca, regras e canais", () => {
     expect((await post(`/api/brands/${brandId}/faqs`,
       { question: "Vocês abrem sábado?", answer: "Abrimos sábado das 9h às 13h." })).status).toBe(201);
     const channel = await post(`/api/brands/${brandId}/channels`, {
-      kind: "instagram", externalId: "ig-1", displayName: "@trilha",
+      kind: "instagram", externalId: "ig-1", displayName: "@alvorada",
       token: "graph-token-secreto", appSecret: "app-secret-1", verifyToken: "verify-1",
     });
     expect(channel.status).toBe(201);
