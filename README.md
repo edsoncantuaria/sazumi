@@ -79,3 +79,13 @@ npm run screenshots
 [Português](README.pt-BR.md) · [Español](README.es.md)
 
 MIT © Edson Cantuaria A. Neto
+
+## Ecosystem
+
+Complete on its own. Declared integration, where a real flow exists: a DM
+that turns into a qualified lead enters the conversation hub (Ostiva)
+(`lead.criado`, `conversa.transferida`) in the single workspace view; other
+events go through the signed webhook bus (Nuncia). WhatsApp is a primary
+channel alongside Instagram and Messenger. Today the product is connectable
+through its HTTP API and channel webhooks; the sibling connector is not
+implemented yet and no screen depends on it.
