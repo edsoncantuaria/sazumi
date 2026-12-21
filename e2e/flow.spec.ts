@@ -207,6 +207,53 @@ test("mobile 390: sem rolagem horizontal, barra inferior e conversa em tela chei
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
+test("painel: coluna de canais sem números, rail persistente e interruptor próprio", async ({ page, request }) => {
+  await signup(page, `rail-${Date.now()}@example.com`, "Marina Rail", "Loja Rail E2E");
+  await connect(page, "ig-rail-1", "secret-rail");
+  await dm(request, "ig-rail-1", "secret-rail", "cliente-rail", "Quero falar com um atendente, por favor.");
+  await nav(page).getByRole("button", { name: "Triagem" }).click();
+
+  // nenhum dígito na coluna de canais; a espera vira ponto de status sem número
+  const col = page.getByRole("navigation", { name: "Canais" });
+  await expect(col).toBeVisible();
+  expect(await col.innerText()).not.toMatch(/\d/);
+  await expect(page.locator(".side .count")).toHaveCount(0);
+  await expect(col.locator(".wait-dot")).toHaveCount(2);
+  await col.getByRole("button", { name: /Instagram · conectado/ }).click();
+  await expect(page.getByRole("group", { name: "Estado" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Estado" }).locator(".num")).toHaveCount(0);
+
+  // rail: rótulos saem, ícones e ponto ficam; o estado persiste entre recargas
+  const side = page.locator(".side");
+  await page.getByRole("button", { name: "Recolher navegação" }).click();
+  await expect(side).toHaveClass(/rail/);
+  await expect(page.getByRole("button", { name: "Expandir navegação" })).toHaveAttribute("aria-expanded", "false");
+  await expect(side.locator(".ch-name").first()).not.toBeVisible();
+  await expect(side.locator(".wait-dot").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("sazumi-rail"))).toBe("1");
+  await page.reload();
+  await expect(page.locator(".side")).toHaveClass(/rail/);
+  await expect(side.locator(".ch-name").first()).not.toBeVisible();
+  await page.getByRole("button", { name: "Expandir navegação" }).click();
+  await expect(side).not.toHaveClass(/rail/);
+  await expect(side.locator(".ch-name").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("sazumi-rail"))).toBe("0");
+
+  // interruptor próprio no lugar do checkbox nativo (regra e marca)
+  await nav(page).getByRole("button", { name: "Regras" }).click();
+  await page.getByRole("button", { name: "Criar regra" }).first().click();
+  const active = page.getByRole("switch", { name: "Regra ativa" });
+  await expect(active).toHaveAttribute("aria-checked", "true");
+  await active.click();
+  await expect(active).toHaveAttribute("aria-checked", "false");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+  await nav(page).getByRole("button", { name: "Marca" }).click();
+  const ai = page.getByRole("switch", { name: /Usar IA/ });
+  const before = (await ai.getAttribute("aria-checked")) === "true";
+  await ai.click();
+  await expect(ai).toHaveAttribute("aria-checked", before ? "false" : "true");
+});
+
 test("recuperação sem SMTP mostra erro claro e mantém o e-mail digitado", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Entrar" }).first().click();

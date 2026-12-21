@@ -69,7 +69,9 @@
 .plan h3 { text-transform: capitalize; margin: 0; } .plan p { margin: 0; display: flex; gap: 6px; align-items: center; } .plan .btn { margin-top: 10px; }
 .plan-price { font: 600 28px var(--display) !important; color: var(--ink); }
 .faq-item { border-bottom: 1px solid var(--line); }
-.faq-item button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; background: none; border: 0; padding: 16px 0; font: 600 16px var(--display); cursor: pointer; text-align: left; }
+.faq-item button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; background: none; border: 0; padding: 16px 0; font: 600 16px var(--display); cursor: pointer; text-align: left; transition: color 140ms var(--ease); }
+.faq-item button:hover { color: var(--blue); }
+.faq-item button:focus-visible { outline-offset: 4px; }
 .faq-item svg { transition: transform 200ms var(--ease); } .faq-item.open svg { transform: rotate(45deg); }
 .faq-item p { color: var(--ink-2); max-width: 64ch; padding-bottom: 16px; margin: 0; }
 .final-cta { padding: 72px 0 88px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; max-width: 1180px; }

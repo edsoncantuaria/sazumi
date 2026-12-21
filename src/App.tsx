@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import {
-  BookOpen, ChartNoAxesColumn, CreditCard, Ellipsis, Inbox, ListChecks, LogOut, Palette, Radio, Search,
+  BookOpen, ChartNoAxesColumn, CreditCard, Ellipsis, Inbox, ListChecks, LogOut, Palette, PanelLeft,
+  PanelLeftClose, Radio, Search,
 } from "lucide-solid";
 import {
   api, channelLabel, post, t, type Brand, type Locale, type Overview, type ShowToast, type ToastAction, type User,
@@ -38,6 +39,7 @@ export function App(): JSX.Element {
   const [section, setSection] = createSignal<Section>("triage");
   const [filters, setFilters] = createSignal<Filters>({ channel: "", state: "", query: "" });
   const [overview, setOverview] = createSignal<Overview | null>(null);
+  const [rail, setRail] = createSignal(localStorage.getItem("sazumi-rail") === "1");
   const [accountOpen, setAccountOpen] = createSignal(false);
   const [moreOpen, setMoreOpen] = createSignal(false);
   const [toast, setToast] = createSignal<{ msg: string; bad: boolean; action?: ToastAction } | null>(null);
@@ -82,6 +84,7 @@ export function App(): JSX.Element {
   });
   createEffect(() => { void brand()?.id; void section(); void refreshOverview(); });
   createEffect(() => { localStorage.setItem("sazumi-locale", locale()); document.documentElement.lang = locale(); });
+  createEffect(() => { localStorage.setItem("sazumi-rail", rail() ? "1" : "0"); });
 
   const sections = (): { id: Section; label: string }[] => [
     { id: "triage", label: d().triage }, { id: "rules", label: d().rules },
@@ -137,13 +140,21 @@ export function App(): JSX.Element {
             </span>
           </header>
           <div class="body">
-            <aside class="side">
+            <aside class={rail() ? "side rail" : "side"}>
+              <button type="button" class="rail-btn" aria-expanded={!rail()}
+                aria-label={rail() ? d().sideExpand : d().sideCollapse}
+                onClick={() => setRail(!rail())}>
+                <Show when={rail()} fallback={<PanelLeftClose size={16} />}><PanelLeft size={16} /></Show>
+              </button>
               <nav class="channel-col" aria-label={d().channelsHeading}>
                 <h2 class="side-title">{d().channelsHeading}</h2>
                 <button type="button" class={section() === "triage" && !filters().channel ? "ch-row active" : "ch-row"}
-                  aria-pressed={section() === "triage" && !filters().channel} onClick={() => pickChannel("")}>
+                  aria-pressed={section() === "triage" && !filters().channel}
+                  aria-label={waitingTotal() > 0 ? `${d().allChannelsShort} · ${d().waiting}` : undefined}
+                  onClick={() => pickChannel("")}>
+                  <span class="ch-ic" aria-hidden="true"><Inbox size={16} /></span>
                   <span class="ch-name">{d().allChannelsShort}</span>
-                  <Show when={waitingTotal() > 0}><span class="count num" title={d().waitingCount}>{waitingTotal()}</span></Show>
+                  <Show when={waitingTotal() > 0}><span class="wait-dot" aria-hidden="true" /></Show>
                 </button>
                 <For each={KINDS}>{(kind) => {
                   const info = () => overview()?.channels.find((c) => c.kind === kind);
@@ -151,27 +162,27 @@ export function App(): JSX.Element {
                   return (
                     <>
                       <button type="button" class={active() ? "ch-row active" : "ch-row"}
-                        aria-pressed={active()} aria-label={`${channelLabel(kind)} · ${info()?.connected ? d().channelOn : d().channelOff}${info()?.waiting ? ` · ${info()?.waiting} ${d().waitingCount}` : ""}`}
+                        aria-pressed={active()} aria-label={`${channelLabel(kind)} · ${info()?.connected ? d().channelOn : d().channelOff}${(info()?.waiting ?? 0) > 0 ? ` · ${d().waiting}` : ""}`}
                         onClick={() => pickChannel(active() ? "" : kind)}>
                         <ChannelGlyph kind={kind} />
                         <span class="ch-name">{channelLabel(kind)}
                           <span class={info()?.connected ? "ch-status on" : "ch-status"}>
                             <i aria-hidden="true" />{info()?.connected ? d().channelOn : d().channelOff}</span></span>
-                        <Show when={(info()?.waiting ?? 0) > 0}><span class="count num">{info()?.waiting}</span></Show>
+                        <Show when={(info()?.waiting ?? 0) > 0}><span class="wait-dot" aria-hidden="true" /></Show>
                       </button>
                       <Show when={active()}>
                         <div class="flyout" role="group" aria-label={d().stateFilter}>
                           <For each={[
-                            { id: "", label: d().allStates, n: (info()?.waiting ?? 0) + (info()?.bot ?? 0) + (info()?.human ?? 0) + (info()?.closed ?? 0) },
-                            { id: "waiting", label: d().waiting, n: info()?.waiting ?? 0 },
-                            { id: "bot", label: d().bot, n: info()?.bot ?? 0 },
-                            { id: "human", label: d().human, n: info()?.human ?? 0 },
-                            { id: "closed", label: d().closed, n: info()?.closed ?? 0 },
+                            { id: "", label: d().allStates },
+                            { id: "waiting", label: d().waiting },
+                            { id: "bot", label: d().bot },
+                            { id: "human", label: d().human },
+                            { id: "closed", label: d().closed },
                           ]}>{(opt) => (
                             <button type="button" class={filters().state === opt.id ? "fly-row active" : "fly-row"}
                               aria-pressed={filters().state === opt.id}
                               onClick={() => setFilters({ ...filters(), state: opt.id })}>
-                              <span>{opt.label}</span><span class="num">{opt.n}</span>
+                              <span>{opt.label}</span>
                             </button>
                           )}</For>
                         </div>
@@ -186,8 +197,8 @@ export function App(): JSX.Element {
                   const Icon = SECTION_ICON[s.id];
                   return (
                     <button type="button" class={section() === s.id ? "dest active" : "dest"}
-                      aria-current={section() === s.id ? "page" : undefined}
-                      onClick={() => setSection(s.id)}><Icon size={16} />{s.label}</button>
+                      aria-current={section() === s.id ? "page" : undefined} aria-label={s.label}
+                      onClick={() => setSection(s.id)}><Icon size={16} /><span class="dest-label">{s.label}</span></button>
                   );
                 }}</For>
               </nav>

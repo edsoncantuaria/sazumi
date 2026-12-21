@@ -8,7 +8,8 @@ export const pt = {
   triage: "Triagem", rules: "Regras", base: "Base", channels: "Canais", brand: "Marca",
   metrics: "Números", billing: "Assinatura", channelsHeading: "Canais", destinations: "Painel",
   allChannels: "Todos os canais", allChannelsShort: "Todos", globalSearch: "Buscar conversa, contato ou etiqueta",
-  channelOn: "conectado", channelOff: "desconectado", waitingCount: "esperando",
+  channelOn: "conectado", channelOff: "desconectado",
+  sideCollapse: "Recolher navegação", sideExpand: "Expandir navegação",
   // estados
   waiting: "Esperando pessoa", bot: "Automação", human: "Com pessoa", closed: "Concluída",
   allStates: "Todos os estados", pausedSeal: "pausada", stateFilter: "Estado", channelFilter: "Canal",

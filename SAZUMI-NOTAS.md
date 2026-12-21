@@ -116,3 +116,49 @@ Planos e preços inalterados (`shared/core.ts`).
 - Nomes internos mantidos de propósito: variáveis de template `{{nome}}`, `{{marca}}`, `{{canal}}` (compatibilidade com regras já gravadas) e nomes de regra embutidos (`humano`, `menu`, `ausencia`, `base`, `ia-base`, `sem-regra`, `spam`) gravados no histórico de conversas; textos do motor em pt (persona atual) como "já chamei uma pessoa da {{marca}}" — fala simulada, comportamento preservado.
 - "Rivta"/"rivta": histórico do git (commits antigos), diretório de trabalho `rivta-renovacao`, `RIVTA-PROMPT.txt` (briefing do orquestrador, não versionado) e estas notas. Nenhum outro arquivo versionado contém o nome.
 - Arquivos de trabalho do orquestrador ficaram fora do commit.
+
+## 12. Auditoria de design 11 (21/12/2026)
+
+Branch `auditoria-design-11` a partir de `main` c2bea58. Sem push, merge, deploy ou gasto. Identidade intacta; nada de funcionalidade removida.
+
+### Numeração fora da navegação (regra 21/12/2026)
+- Coluna de canais e flyout de estado não mostram mais contador (os três pontos de `App.tsx`): "Todos", canais e linhas do flyout ficam sem dígito; o botão do canal ativo nem abre o flyout com números. `title` nativo removido.
+- Espera acionável virou ponto de status sem número (` .wait-dot`, tinta `--ink`, 8 px — mesma cor de espera já usada no produto, como no ponto da barra inferior), em "Todos" e no canal com espera.
+- `aria-label` sem número: "Instagram · conectado · Esperando pessoa" (e "Todos · Esperando pessoa" só quando há espera). Chave `waitingCount` saiu dos três dicionários (não havia outro uso).
+- Não mexido de propósito: chip "Esperando pessoa N" da tela de Triagem e não-lidos dentro da lista de conversas (números de domínio, vivem na tela); barra inferior continua com ponto sem número.
+
+### Colapso da navegação (rail)
+- Botão próprio no topo da coluna (`PanelLeftClose`/`PanelLeft` de `lucide-solid` 1.94.0), `aria-expanded` + `aria-label` novo nos três idiomas (`sideCollapse`/`sideExpand`, sem primeira pessoa, paridade mantida).
+- Estado persiste em `localStorage` na chave própria `sazumi-rail` (`"1"`/`"0"`), lido no arranque.
+- Rail de 64 px: ícones de canal/destino e ponto de espera ficam visíveis e ancorados; rótulos saem por opacidade + deslize e ficam ocultos visualmente, com o nome preservado para leitor de tela via `aria-label` nos botões; títulos de seção viram visualmente ocultos; flyout de estados some no rail (filtro continua no combobox da Triagem).
+- Só desktop: abaixo de 900 px a coluna já some inteira e o botão vai junto; mobile 390 com barra inferior intacta.
+
+### Zero UI nativa: interruptor próprio
+- `Switch` novo em `src/ui.tsx`: `button role="switch"` com `aria-checked`, `aria-label`, `disabled` suportado, foco visível do sistema, knob desliza só com `transform` (160 ms, `--ease` do produto), identidade azul-caneta (`--blue` ligado, `--surface-2` desligado).
+- Substituídos os três checkboxes nativos com `accent-color`: regra ativa (`Rules.tsx`), IA e aprovação de rascunho (`BrandSettings.tsx`). `.check-field input` saiu do CSS.
+- Varredura: sem `<select>`, `alert/confirm/prompt`, `input date/time/color/range`, radio nem `title` nativo no app; input file continua oculto atrás de botão próprio; combobox/modais próprios mantidos.
+
+### Microanimação registrada (para o próximo não repetir finalidade/referência)
+- Referência: designspells.com, feitiço nº 282 — "Sidebar animations in Roomsmith". Padrão traduzido (sem copiar código ou interface): a coluna anima ao recolher/expandir com os ícones ancorados; os rótulos esmaecem e deslizam (opacity + translateX, 180 ms no rail e 200 ms na largura, easing `--ease` do produto); só transform/opacity nas transições dos rótulos. Finalidade: orientar o colapso em rail introduzido nesta auditoria — não reutilizar como outra animação de sidebar.
+- `prefers-reduced-motion`: o bloqueio global de `base.css` (`animation`/`transition` = none) já cobre as transições novas (largura, rótulos, knob); com movimento reduzido o colapso fica instantâneo.
+
+### Controles auditados (adendo 05:14 — nada com cara padrão de navegador/SO)
+| Controle | Estados conferidos/corrigidos |
+|---|---|
+| input/textarea | hover (borda `--ink-2`), disabled (fundo acinzentado, clique desativado), placeholder (`--ink-2`, opaco), `aria-invalid` agora também em textarea com foco avermelhado |
+| input nativo escondido | spinners do `type=number` e botão limpar do `type=search` removidos via CSS (UI nativa do navegador) |
+| button | `.btn-danger:hover` (novo token `--danger-hover`), `.btn-ghost-danger:hover`, `.link-btn:disabled`, `.info-btn:hover`, `.toast-action:hover` + foco branco |
+| combobox próprio | `.select-btn` com borda azul em aberto (`aria-expanded`) e disabled; `.select-item`/`.menu-item` com foco visível e disabled |
+| switch | hover, foco, disabled no novo componente |
+| chip/exception-chip | hover sem estado ativo (borda/fundo) |
+| lang | `.lang-btn:hover`, `.lang-option:focus-visible` |
+| menu/abas/flyout | `.fly-row` com foco visível (fundo), hover já existente |
+| modal, tooltip, file, calendário, radio | modal próprio mantido (foco/Esc/trap); tooltip é o `info-pop` próprio (sem `title` nativo); file segue atrás de botão próprio; não há input de data nem radio no produto (nada a fazer) |
+| landing | botões de FAQ com hover e foco visível |
+
+### QA desta auditoria (Node 24.22.3)
+- `npm run check` → tsc (web + server) e eslint sem erros.
+- `npm test` → **38/38** (core 10, support 4, api 9, journey 15).
+- `npm run build` → ok (JS 158,7 kB, CSS 35,2 kB).
+- `npm run test:e2e` → **5/5** (4 existentes + novo "painel: coluna de canais sem números, rail persistente e interruptor próprio", que cobre sidebar sem dígito, colapso/expandir com persistência e alternância do switch; nenhuma asserção enfraquecida — a checagem de contador virou "nenhum dígito na coluna", mais forte).
+- `npm run screenshots` → capturas regeneradas (1440/1366/768/390; `capturas/` e `docs/assets/`); landing 1440, triagem 1440/390 e rail recolhido inspecionados: sem quebra.

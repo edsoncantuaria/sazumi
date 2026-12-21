@@ -1,7 +1,7 @@
 import { Show, createSignal, type JSX } from "solid-js";
 import { api, t, type Brand, type Locale, type ShowToast } from "./lib.js";
 import { errorText } from "./errors.js";
-import { LogoPicker } from "./ui.js";
+import { LogoPicker, Switch } from "./ui.js";
 
 export function CreateBrand(props: {
   locale: Locale; toast: ShowToast; onCreated: (b: Brand) => void;
@@ -98,10 +98,10 @@ export function BrandSettings(props: {
           <textarea rows="2" value={away()} onInput={(e) => setAway(e.currentTarget.value)} /></label>
         <label class="field field-wide"><span class="field-label">{d().menuMsg}</span>
           <textarea rows="2" value={menu()} onInput={(e) => setMenu(e.currentTarget.value)} /></label>
-        <label class="check-field"><input type="checkbox" checked={aiEnabled()}
-          onChange={(e) => setAiEnabled(e.currentTarget.checked)} />{d().useAi}</label>
-        <label class="check-field"><input type="checkbox" checked={aiApproval()}
-          onChange={(e) => setAiApproval(e.currentTarget.checked)} />{d().aiApproval}</label>
+        <label class="check-field"><Switch checked={aiEnabled()} label={d().useAi}
+          onChange={setAiEnabled} />{d().useAi}</label>
+        <label class="check-field"><Switch checked={aiApproval()} label={d().aiApproval}
+          onChange={setAiApproval} />{d().aiApproval}</label>
         <div class="form-actions"><button type="submit" class="btn btn-primary">{d().save}</button></div>
       </form>
     </section>

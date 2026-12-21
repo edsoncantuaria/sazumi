@@ -162,6 +162,19 @@ export function ConfirmDialog(props: {
   );
 }
 
+/** Interruptor próprio (zero UI nativa): botão role="switch", knob desliza só com transform. */
+export function Switch(props: {
+  checked: boolean; label: string; disabled?: boolean; onChange: (v: boolean) => void;
+}): JSX.Element {
+  return (
+    <button type="button" role="switch" aria-checked={props.checked} aria-label={props.label}
+      disabled={props.disabled} class={props.checked ? "switch on" : "switch"}
+      onClick={() => props.onChange(!props.checked)}>
+      <span class="switch-knob" aria-hidden="true" />
+    </button>
+  );
+}
+
 export function LogoPicker(props: {
   label: string; choose: string; removeLabel: string; currentUrl?: string;
   onFile: (file: File | null) => void; onRemove: () => void;

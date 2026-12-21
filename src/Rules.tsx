@@ -2,7 +2,7 @@ import { For, Show, createEffect, createSignal, type JSX } from "solid-js";
 import { api, post, t, type Brand, type Faq, type Locale, type Rule, type ShowToast } from "./lib.js";
 import { errorText } from "./errors.js";
 import { fill } from "./i18n.js";
-import { ActionMenu, ConfirmDialog, Info, Modal, RuleSeal, Select } from "./ui.js";
+import { ActionMenu, ConfirmDialog, Info, Modal, RuleSeal, Select, Switch } from "./ui.js";
 
 const EMPTY_RULE = {
   name: "", kind: "keyword", trigger: "", response: "", action: "reply",
@@ -154,8 +154,8 @@ export function Rules(props: {
               <input type="number" min="1" max="99" value={form().priority}
                 onInput={(e) => setForm({ ...form(), priority: Number(e.currentTarget.value) })} /></label>
             <label class="check-field">
-              <input type="checkbox" checked={form().active}
-                onChange={(e) => setForm({ ...form(), active: e.currentTarget.checked })} />
+              <Switch checked={form().active} label={d().ruleActive}
+                onChange={(v) => setForm({ ...form(), active: v })} />
               {d().ruleActive}
             </label>
             <div class="form-actions">
